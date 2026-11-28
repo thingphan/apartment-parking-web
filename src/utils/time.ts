@@ -1,0 +1,25 @@
+// 김명관 / 60220889
+// 시간 관련 함수 — DB는 UTC로 저장하고, 알림 문구와 날짜 검색은 한국 시간(KST) 기준
+
+export const HOUR_MS = 3_600_000;
+export const DAY_MS = 86_400_000;
+
+const KST_FORMAT = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul',
+  month: 'numeric',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
+// 알림 문구용 표기 — 예) "12. 20. 09:00"
+export function formatKst(date: Date): string {
+  return KST_FORMAT.format(date);
+}
+
+// 'YYYY-MM-DD' → 그날 00:00 KST 이상, 다음 날 00:00 KST 미만
+export function kstDayRange(date: string): { start: Date; end: Date } {
+  const start = new Date(`${date}T00:00:00+09:00`);
+  return { start, end: new Date(start.getTime() + DAY_MS) };
+}
