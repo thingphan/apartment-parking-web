@@ -1,91 +1,81 @@
-// 김명관 / 60220889 — 내 차량 차단 현황 · 알림함
-const message = $('#message');
-const blocked = $('#blocked');
-const notices = $('#notices');
-const unreadOnly = $('#unreadOnly');
+// 김명관 / 60220889 — 차단 현황 · 알림함
+const blockedBox = $('#blocked');
+const noticeBox = $('#noticeList');
+let unreadOnly = false;
 
-function renderBlocked(target) {
-  const { doubleParking, blockedVehicle } = target;
+function blockedCard(target) {
+  const dp = target.doubleParking;
   const latest = target.moveRequests[0];
-  const card = el('article', null, 'card');
-  card.append(
-    el('h3', `내 차량 ${blockedVehicle.plate} ← ${doubleParking.vehicle.plate} 이중주차`),
-    el('p', `이동 예정: ${fmt(doubleParking.expectedMoveAt)}`),
-    el('p', `위치: ${doubleParking.locationMemo ?? '메모 없음'}`),
-  );
-  if (latest) card.append(el('p', `최근 요청: ${REQUEST_STATUS_LABEL[latest.status]}`));
-  const actions = el('div', null, 'actions');
-  const label = latest?.status === 'PROPOSED' ? '제안 확인하기'
-    : latest?.status === 'PENDING' ? '요청 보기' : '이동 요청';
-  actions.append(link(label, `/move-request.html?targetId=${target.id}`, 'btn'));
-  card.append(actions);
-  return card;
+  const open = latest && (latest.status === 'PENDING' || latest.status === 'PROPOSED');
+  const cta = latest?.status === 'PROPOSED' ? '제안 확인하기' : open ? '요청 보기' : '이동 요청하기';
+  return h('article', { class: 'card' }, h('div', { class: 'card-body' },
+    h('div', { class: 'card-head' },
+      h('div', {},
+        h('p', { class: 'muted', style: 'margin-bottom:8px' }, '내 차'),
+        plate(target.blockedVehicle.plate, 'lg')),
+      latest ? requestBadge(latest.status) : badge('막힘', 'danger', true)),
+    h('div', { class: 'zone-line', style: 'margin-top:16px' },
+      h('span', { class: 'row-icon danger', style: 'width:34px;height:34px;border-radius:10px' }, icon('alert', 18)),
+      h('div', { class: 'grow' },
+        h('strong', {}, h('span', {}, `${dp.vehicle.plate} 차량이 막고 있어요`)),
+        h('div', { class: 'sub' }, `${fmtWhen(dp.expectedMoveAt)} 이동 예정 · ${fmtUntil(dp.expectedMoveAt)}`
+          + (dp.locationMemo ? ` · ${dp.locationMemo}` : '')))),
+    h('div', { class: 'actions end', style: 'margin-top:16px' },
+      h('a', { class: `btn ${latest?.status === 'PROPOSED' || !open ? '' : 'secondary'}`, href: `/move-request.html?targetId=${target.id}` },
+        cta, icon('arrowRight', 18)))));
 }
 
 async function loadBlocked() {
   const result = await api('/double-parkings/blocked');
   if (!result.ok) {
-    showMessage(message, errorText(result), true);
+    blockedBox.replaceChildren(h('div', { class: 'list' }, emptyState('info', '불러오지 못했습니다', errorText(result))));
     return;
   }
-  blocked.replaceChildren(...result.data.map(renderBlocked));
-  if (result.data.length === 0) {
-    blocked.append(el('p', '지금 막혀 있는 차량이 없습니다.', 'card muted'));
-  }
-}
-
-// 알림 클릭 → 읽음 처리, 이동 요청과 관련된 알림은 요청·응답 화면으로 이동
-async function openNotice(notice) {
-  if (!notice.isRead) {
-    const result = await api(`/notifications/${notice.id}/read`, { method: 'PATCH' });
-    if (!result.ok) {
-      showMessage(message, errorText(result), true);
-      return;
-    }
-  }
-  if (notice.moveRequest) {
-    location.href = `/move-request.html?targetId=${notice.moveRequest.targetId}`;
-    return;
-  }
-  loadNotices();
-  checkNotifications();
-}
-
-function renderNotice(notice) {
-  const card = el('div', null, notice.isRead ? 'card notice' : 'card notice unread');
-  card.append(el('div', notice.message), el('div', fmt(notice.createdAt), 'muted'));
-  card.addEventListener('click', () => openNotice(notice));
-  return card;
+  blockedBox.replaceChildren(...(result.data.length
+    ? result.data.map(blockedCard)
+    : [h('div', { class: 'banner calm' },
+      h('span', { class: 'row-icon' }, icon('check', 22, 2)),
+      h('div', { class: 'grow' }, h('strong', {}, '내 차를 막은 차량이 없어요'),
+        h('p', {}, '이중주차가 생기면 알림으로 바로 알려 드릴게요.')))]));
 }
 
 async function loadNotices() {
-  const result = await api(`/notifications${unreadOnly.checked ? '?unread=true' : ''}`);
+  const result = await api(`/notifications${unreadOnly ? '?unread=true' : ''}`);
   if (!result.ok) {
-    showMessage(message, errorText(result), true);
+    noticeBox.replaceChildren(h('div', { class: 'list' }, emptyState('info', '불러오지 못했습니다', errorText(result))));
     return;
   }
-  notices.replaceChildren(...result.data.map(renderNotice));
-  if (result.data.length === 0) notices.append(el('p', '알림이 없습니다.', 'muted'));
+  noticeBox.replaceChildren(h('div', { class: 'list' }, result.data.length
+    ? result.data.map((n) => noticeRow(n))
+    : emptyState('bell', unreadOnly ? '읽지 않은 알림이 없습니다' : '받은 알림이 없습니다')));
 }
 
-unreadOnly.addEventListener('change', loadNotices);
-$('#readAll').addEventListener('click', async () => {
-  const result = await api('/notifications/read-all', { method: 'PATCH' });
+$('#filter').addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  unreadOnly = button.dataset.unread === 'true';
+  $('#filter').querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === button));
+  loadNotices();
+});
+
+$('#readAll').addEventListener('click', async (event) => {
+  const result = await withLoading(event.currentTarget, () => api('/notifications/read-all', { method: 'PATCH' }));
   if (!result.ok) {
-    showMessage(message, errorText(result), true);
+    toastError(result);
     return;
   }
+  toast(result.data.updated ? `알림 ${result.data.updated}개를 읽음으로 표시했어요.` : '모든 알림을 이미 읽었어요.');
   loadNotices();
   checkNotifications();
 });
 
-requireUser().then((user) => {
-  if (!user) return;
+blockedBox.replaceChildren(skeletonList(1));
+noticeBox.replaceChildren(skeletonList(3));
+initPage();
+loadBlocked();
+loadNotices();
+// 새 알림이 오면 새로고침 없이 갱신
+window.addEventListener('new-notification', () => {
   loadBlocked();
   loadNotices();
-  // 새 알림이 도착하면 새로고침 없이 목록 갱신
-  window.addEventListener('new-notification', () => {
-    loadBlocked();
-    loadNotices();
-  });
 });

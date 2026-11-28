@@ -1,23 +1,37 @@
 <!doctype html>
-<!-- 김명관 / 60220889 — 이동 요청·응답 상세 화면 -->
+<!-- 김명관 / 60220889 — 이동 요청 화면 -->
 <html lang="ko">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>이동 요청·응답 상세 · 아파트 주차장 관리</title>
-  <link rel="icon" href="data:," />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>이동 요청 · 단지주차</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/fonts/Pretendard-Regular.subset.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/Pretendard-SemiBold.subset.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
-  <header id="nav"></header>
-  <main class="container">
-    <h1>이동 요청·응답</h1>
-    <div id="info"></div>
-    <p id="message" class="msg"></p>
-    <div id="actions"></div>
-    <h2>요청 이력</h2>
-    <ul id="history" class="timeline"></ul>
-    <p><a href="/blocks.html">← 차단 현황</a> · <a href="/double-parking.html">내 이중주차</a></p>
+  <header id="appHeader" class="app-header"></header>
+  <main class="page">
+    <a class="back-link" id="back" href="/blocks.html"><i data-icon="chevronLeft" data-size="16"></i><span>차단 현황</span></a>
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">이동 시간 조율</p>
+        <h1 id="title">이동 요청</h1>
+      </div>
+      <div id="statusBadge"></div>
+    </div>
+    <div class="layout-side">
+      <div class="card">
+        <div class="card-body" style="border-bottom:1px solid var(--line)"><div class="steps" id="steps"></div></div>
+        <div class="thread" id="thread"><div class="skeleton" style="height:180px"></div></div>
+      </div>
+      <aside class="sticky">
+        <div class="card"><div class="card-body" id="summary"></div></div>
+        <div class="card" id="action"></div>
+      </aside>
+    </div>
   </main>
   <script src="/js/common.js"></script>
   <script src="/js/move-request.js"></script>

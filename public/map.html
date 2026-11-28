@@ -1,34 +1,37 @@
 <!doctype html>
-<!-- 김명관 / 60220889 — 주차장 지도 화면 -->
+<!-- 김명관 / 60220889 — 주차장 화면 -->
 <html lang="ko">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>주차장 지도 · 아파트 주차장 관리</title>
-  <link rel="icon" href="data:," />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>주차장 · 단지주차</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/fonts/Pretendard-Regular.subset.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/Pretendard-SemiBold.subset.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
-  <header id="nav"></header>
-  <main class="container">
-    <h1>주차장 지도</h1>
-    <section class="card">
-      <div id="summary"></div>
-      <div id="adminTools" class="actions" hidden>
-        <button type="button" class="btn secondary" data-log="IN">모의 입차 +1</button>
-        <button type="button" class="btn secondary" data-log="OUT">모의 출차 −1</button>
+  <header id="appHeader" class="app-header"></header>
+  <main class="page">
+    <div class="page-head">
+      <div>
+        <h1>주차장</h1>
+        <p class="lead">구역별 이용 대상과 통제 일정을 확인하세요.</p>
       </div>
-    </section>
-    <p id="message" class="msg"></p>
-    <p class="legend">
-      <span><i style="background:#e6e9ed"></i>전체 이용</span>
-      <span><i style="background:#dbe9fb"></i>입주민 전용</span>
-      <span><i style="background:#dff1de"></i>방문차량 전용</span>
-      <span><i style="border:2px solid #c0392b"></i>현재 통제 중</span>
-    </p>
-    <div class="map-layout">
-      <div id="floors" class="map-floors"></div>
-      <aside id="detail" class="card map-detail"><p class="muted">구역을 누르면 상세 정보가 표시됩니다.</p></aside>
+      <div class="legend">
+        <span><i style="background:#8b95a1"></i>전체 이용</span>
+        <span><i style="background:#1b64da"></i>입주민 전용</span>
+        <span><i style="background:#0b8a5f"></i>방문차량 전용</span>
+        <span><i class="hatch"></i>통제 중</span>
+      </div>
+    </div>
+    <div class="layout-side aside-first">
+      <div class="card" id="floors"><div class="card-body"><div class="skeleton" style="height:320px"></div></div></div>
+      <aside class="sticky">
+        <div class="card"><div class="card-body" id="avail"><div class="skeleton" style="height:160px"></div></div></div>
+        <div class="card" id="detail"></div>
+      </aside>
     </div>
   </main>
   <script src="/js/common.js"></script>

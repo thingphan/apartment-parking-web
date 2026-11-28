@@ -1,170 +1,220 @@
-// 김명관 / 60220889 — 이동 요청·응답 상세 화면 (고유②)
-const message = $('#message');
-const info = $('#info');
-const actions = $('#actions');
-const history = $('#history');
+// 김명관 / 60220889 — 이동 요청·응답 (고유②) — 요청과 응답을 대화 형태로 보여 줌
 const targetId = qs('targetId');
+const threadBox = $('#thread');
+const summaryBox = $('#summary');
+const actionBox = $('#action');
 let lastSnapshot = '';
 
-function renderInfo(target) {
-  const { doubleParking, blockedVehicle } = target;
-  const active = doubleParking.status === 'ACTIVE';
-  const card = el('article', null, 'card');
-  const head = el('div', null, 'card-head');
-  head.append(
-    el('h3', `${doubleParking.vehicle.plate} 차량이 ${blockedVehicle.plate} 차량을 막고 있음`),
-    el('span', active ? '진행 중' : '이동 완료', active ? 'tag active' : 'tag done'),
-  );
-  card.append(head,
-    el('p', `현재 이동 예정: ${fmt(doubleParking.expectedMoveAt)}`),
-    el('p', `위치: ${doubleParking.locationMemo ?? '메모 없음'}`),
-    el('p', target.viewerRole === 'PARKER'
-      ? '나는 이중주차한 차주입니다.' : '나는 막힌 차량의 차주입니다.', 'muted'),
-  );
-  info.replaceChildren(card);
+// ── 대화 ─────────────────────────────────────────
+function bubble({ mine, who, text, time, sub }) {
+  return h('div', { class: `msg-item ${mine ? 'me' : ''}` },
+    h('span', { class: 'who' }, mine ? '나' : who),
+    h('div', { class: 'bubble' }, text, time ? h('span', { class: 'time-big' }, fmtWhen(time)) : null, sub ?? null));
 }
+const system = (text) => h('div', { class: 'system-msg' }, text);
 
-function renderHistory(requests) {
-  history.replaceChildren();
-  // 응답은 최신순이므로 이력은 오래된 것부터 표시
-  for (const request of [...requests].reverse()) {
-    const item = el('li');
-    item.append(
-      el('strong', REQUEST_STATUS_LABEL[request.status]),
-      el('div', `희망 시각: ${fmt(request.desiredAt)}`),
-    );
-    if (request.message) item.append(el('div', `메시지: ${request.message}`));
-    if (request.proposedAt) item.append(el('div', `제안 시각: ${fmt(request.proposedAt)}`));
-    item.append(el('div', `요청 ${fmt(request.createdAt)}`, 'muted'));
-    history.append(item);
+function buildThread(target) {
+  const dp = target.doubleParking;
+  const iAmParker = target.viewerRole === 'PARKER';
+  const parker = { mine: iAmParker, who: `${dp.vehicle.plate} 차주` };
+  const owner = { mine: !iAmParker, who: `${target.blockedVehicle.plate} 차주` };
+
+  const items = [system(`${fmtWhen(dp.createdAt)} · ${dp.vehicle.plate} 차량이 ${target.blockedVehicle.plate} 차량 앞에 이중주차`)];
+  for (const r of [...target.moveRequests].reverse()) {
+    items.push(bubble({
+      ...owner, text: '이 시각까지 차를 빼 주실 수 있을까요?', time: r.desiredAt,
+      sub: r.message ? h('span', { style: 'display:block;margin-top:6px' }, r.message) : null,
+    }));
+    if (r.status === 'ACCEPTED') {
+      items.push(bubble({ ...parker, text: '네, 그 시각까지 옮길게요.' }));
+    }
+    if (r.proposedAt) {
+      items.push(bubble({ ...parker, text: '그 시각은 어려워요. 이 시각은 어떠세요?', time: r.proposedAt }));
+    }
+    if (r.status === 'AGREED') items.push(bubble({ ...owner, text: '좋아요, 그 시각으로 할게요.' }));
+    if (r.status === 'DECLINED') items.push(bubble({ ...owner, text: '제안하신 시각은 어려워요.' }));
+    if (r.status === 'CLOSED') items.push(system('차량이 이동해 요청이 종료되었습니다'));
   }
-  if (requests.length === 0) history.append(el('li', '아직 요청이 없습니다.'));
+  if (dp.status !== 'ACTIVE') items.push(system(`${dp.completedAt ? fmtWhen(dp.completedAt) : ''} 이동 완료`.trim()));
+  else if (target.moveRequests.length === 0) {
+    items.push(system(iAmParker ? '아직 받은 이동 요청이 없어요' : '더 일찍 나가야 하면 이동 요청을 보내 보세요'));
+  }
+  return items;
 }
 
-// 응답 버튼을 눌렀을 때 — 성공하면 화면을 다시 불러옴
-async function send(path, body, successText) {
-  const result = await api(path, { method: 'POST', body });
-  if (!result.ok) showMessage(message, errorText(result), true);
-  else showMessage(message, successText);
+function progress(target) {
+  const latest = target.moveRequests[0];
+  if (target.doubleParking.status !== 'ACTIVE') return 4;
+  if (!latest) return 0;
+  return { PENDING: 1, PROPOSED: 2, DECLINED: 2, ACCEPTED: 3, AGREED: 3, CLOSED: 3 }[latest.status] ?? 1;
+}
+
+// ── 응답 동작 ─────────────────────────────────────
+async function send(button, path, body, successText) {
+  const result = await withLoading(button, () => api(path, { method: 'POST', body }));
+  if (!result.ok) {
+    toastError(result);
+    return;
+  }
+  toast(successText);
   await load();
   checkNotifications();
 }
 
-// 막힌 차주: 희망 시각과 메시지 보내기
-function requestForm() {
-  const form = el('form', null, 'card form-col');
-  form.append(el('h3', '더 일찍 출차해야 하나요?'));
-
-  const timeLabel = el('label', '희망 이동 시각 (현재 예정보다 이른 시각)');
-  const time = el('input');
-  time.type = 'datetime-local';
-  time.required = true;
-  timeLabel.append(time);
-
-  const textLabel = el('label', '메시지 (선택)');
-  const text = el('input');
-  text.maxLength = 100;
-  text.placeholder = '예: 아침 7시에 출근해야 해요';
-  textLabel.append(text);
-
-  form.append(timeLabel, textLabel, el('button', '이동 요청 보내기', 'btn'));
+function timeForm({ label, hint, buttonText, presets, onSubmit }) {
+  const input = h('input', { class: 'input', type: 'datetime-local', required: true });
+  const button = h('button', { class: 'btn block' }, icon('send', 18), buttonText);
+  const form = h('form', { class: 'form', novalidate: true },
+    h('div', { class: 'field' }, h('label', {}, label), input, timeChips(input, presets), hint ? h('span', { class: 'hint' }, hint) : null));
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    send(`/targets/${targetId}/move-requests`,
-      { desiredAt: localInputToIso(time.value), message: text.value },
-      '이동 요청을 보냈습니다.');
+    formError(form, null);
+    if (!input.value) {
+      formError(form, '시각을 선택해 주세요.');
+      return;
+    }
+    onSubmit(localInputToIso(input.value), button);
   });
-  return form;
+  return { form, button, append: (...nodes) => { form.append(...nodes, button); } };
 }
 
-// 이중주차 차주: 수락하거나 다른 시각 제안
-function responseBox(request) {
-  const card = el('article', null, 'card');
-  card.append(
-    el('h3', '이동 요청이 도착했습니다'),
-    el('p', `희망 시각: ${fmt(request.desiredAt)}`),
-  );
-  if (request.message) card.append(el('p', `"${request.message}"`));
-
-  const accept = el('div', null, 'actions');
-  accept.append(button('요청 수락', () => send(
-    `/move-requests/${request.id}/accept`, undefined, '요청을 수락했습니다.')));
-
-  const form = el('form', null, 'form-row actions');
-  const label = el('label', '다른 시각 (현재 예정보다 이른 시각)');
-  const time = el('input');
-  time.type = 'datetime-local';
-  time.required = true;
-  label.append(time);
-  form.append(label, el('button', '다른 시각 제안', 'btn secondary'));
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    send(`/move-requests/${request.id}/propose`,
-      { proposedAt: localInputToIso(time.value) }, '다른 시각을 제안했습니다.');
-  });
-
-  card.append(accept, form);
-  return card;
+// 막고 있는 시각보다 이른 시각만 보낼 수 있으므로 그 사이의 선택지만 보여 줌
+function presetsBefore(limitIso) {
+  const limit = new Date(limitIso).getTime();
+  return [
+    { label: '30분 후', at: after(30) },
+    { label: '1시간 후', at: after(60) },
+    { label: '내일 07:00', at: tomorrowAt(7) },
+    { label: '내일 07:30', at: tomorrowAt(7, 30) },
+  ].filter((p) => p.at().getTime() < limit);
 }
 
-// 막힌 차주: 제안받은 시각에 동의 또는 거절
+function requestForm(target) {
+  const message = h('input', { class: 'input', maxlength: 100, placeholder: '예: 아침 7시에 출근해야 해요' });
+  const f = timeForm({
+    label: '희망 이동 시각',
+    hint: `지금 안내된 ${fmtWhen(target.doubleParking.expectedMoveAt)}보다 이른 시각으로 요청할 수 있어요.`,
+    buttonText: '이동 요청 보내기',
+    presets: presetsBefore(target.doubleParking.expectedMoveAt),
+    onSubmit: (desiredAt, button) => send(button, `/targets/${targetId}/move-requests`,
+      { desiredAt, message: message.value }, '이동 요청을 보냈어요. 응답이 오면 알려 드릴게요.'),
+  });
+  f.append(h('div', { class: 'field' }, h('label', {}, '메시지 ', h('span', { class: 'muted' }, '(선택)')), message));
+  return [h('p', { class: 'card-title' }, '더 일찍 나가야 하나요?'), h('p', { class: 'muted', style: 'margin:4px 0 16px' }, '상대 차주에게 원하는 시각을 보내요.'), f.form];
+}
+
+function respondBox(request, target) {
+  const accept = h('button', { type: 'button', class: 'btn block' }, icon('check', 18, 2), `${fmtWhen(request.desiredAt)}에 옮길게요`);
+  accept.addEventListener('click', () => send(accept, `/move-requests/${request.id}/accept`, undefined,
+    '요청을 수락했어요. 막힌 차주들에게 새 시각을 알렸어요.'));
+  const f = timeForm({
+    label: '다른 시각 제안',
+    hint: `현재 예정(${fmtWhen(target.doubleParking.expectedMoveAt)})보다 이른 시각이어야 해요.`,
+    buttonText: '이 시각으로 제안',
+    presets: presetsBefore(target.doubleParking.expectedMoveAt),
+    onSubmit: (proposedAt, button) => send(button, `/move-requests/${request.id}/propose`,
+      { proposedAt }, '다른 시각을 제안했어요.'),
+  });
+  f.button.className = 'btn secondary block';
+  f.append();
+  return [
+    h('p', { class: 'card-title' }, '이동 요청이 왔어요'),
+    h('p', { class: 'muted', style: 'margin:4px 0 16px' }, `${fmtWhen(request.desiredAt)}까지 차를 빼 달라는 요청이에요.`),
+    accept,
+    h('div', { class: 'card-divider' }),
+    f.form,
+  ];
+}
+
 function proposalBox(request) {
-  const card = el('article', null, 'card');
-  card.append(
-    el('h3', '상대가 다른 시각을 제안했습니다'),
-    el('p', `제안 시각: ${fmt(request.proposedAt)}`),
-  );
-  const row = el('div', null, 'actions');
-  row.append(
-    button('동의', () => send(
-      `/move-requests/${request.id}/agree`, undefined, '제안 시각에 동의했습니다.')),
-    button('거절', () => send(
-      `/move-requests/${request.id}/decline`, undefined, '제안을 거절했습니다.'), 'btn danger'),
-  );
-  card.append(row);
-  return card;
+  const agree = h('button', { type: 'button', class: 'btn block' }, icon('check', 18, 2), '이 시각으로 할게요');
+  agree.addEventListener('click', () => send(agree, `/move-requests/${request.id}/agree`, undefined,
+    '제안에 동의했어요. 이동 예정 시각이 바뀌었어요.'));
+  const decline = h('button', { type: 'button', class: 'btn secondary block' }, '거절하기');
+  decline.addEventListener('click', () => send(decline, `/move-requests/${request.id}/decline`, undefined,
+    '제안을 거절했어요. 새 요청을 보낼 수 있어요.'));
+  return [
+    h('p', { class: 'card-title' }, '다른 시각을 제안받았어요'),
+    h('div', { class: 'stat-number', style: 'font-size:28px;margin:14px 0 4px' }, fmtWhen(request.proposedAt)),
+    h('p', { class: 'muted', style: 'margin-bottom:16px' }, fmtUntil(request.proposedAt)),
+    h('div', { class: 'form', style: 'gap:8px' }, agree, decline),
+  ];
 }
 
-// 역할(viewerRole)과 최근 요청 상태에 따라 가능한 동작을 선택
-function renderActions(target) {
+function waiting(title, text) {
+  return [h('div', { class: 'empty', style: 'padding:24px 8px' },
+    h('div', { class: 'empty-icon' }, icon('clock', 24)), h('strong', {}, title), h('p', {}, text))];
+}
+
+// 역할(viewerRole)과 최근 요청 상태에 따라 가능한 동작
+function actionView(target) {
   const latest = target.moveRequests[0];
   const open = latest && (latest.status === 'PENDING' || latest.status === 'PROPOSED');
-  const waiting = (text) => el('p', text, 'card muted');
-
-  if (target.doubleParking.status !== 'ACTIVE') {
-    return waiting('이동이 완료되어 요청이 종료되었습니다.');
-  }
+  if (target.doubleParking.status !== 'ACTIVE') return waiting('이동이 완료되었어요', '이제 출차할 수 있습니다.');
   if (target.viewerRole === 'BLOCKED_OWNER') {
-    if (!open) return requestForm();
+    if (!open) return requestForm(target);
     if (latest.status === 'PROPOSED') return proposalBox(latest);
-    return waiting('상대 차주의 응답을 기다리는 중입니다.');
+    return waiting('응답을 기다리고 있어요', '상대 차주가 응답하면 알림으로 알려 드려요.');
   }
-  if (!open) return waiting('응답할 이동 요청이 없습니다.');
-  if (latest.status === 'PENDING') return responseBox(latest);
-  return waiting('제안한 시각에 대한 상대의 동의를 기다리는 중입니다.');
+  if (!open) return waiting('받은 요청이 없어요', '막힌 차주가 요청을 보내면 알려 드려요.');
+  if (latest.status === 'PENDING') return respondBox(latest, target);
+  return waiting('상대의 답을 기다리고 있어요', `${fmtWhen(latest.proposedAt)}으로 제안했어요.`);
+}
+
+function summaryView(target) {
+  const dp = target.doubleParking;
+  return [
+    h('p', { class: 'stat-label' }, dp.status === 'ACTIVE' ? '현재 이동 예정' : '이동 완료'),
+    h('div', { class: 'stat-number', style: 'font-size:30px;margin:6px 0 2px' }, fmtWhen(dp.status === 'ACTIVE' ? dp.expectedMoveAt : (dp.completedAt ?? dp.expectedMoveAt))),
+    dp.status === 'ACTIVE' ? h('p', { class: 'muted' }, fmtUntil(dp.expectedMoveAt)) : null,
+    h('div', { class: 'card-divider' }),
+    h('dl', { class: 'kv' },
+      h('dt', {}, '이중주차'), h('dd', {}, plate(dp.vehicle.plate, 'sm')),
+      h('dt', {}, '막힌 차량'), h('dd', {}, plate(target.blockedVehicle.plate, 'sm')),
+      h('dt', {}, '위치'), h('dd', {}, dp.locationMemo ?? '정보 없음')),
+  ];
 }
 
 async function load() {
   const result = await api(`/targets/${encodeURIComponent(targetId)}`);
   if (!result.ok) {
-    showMessage(message, errorText(result), true);
+    threadBox.replaceChildren(emptyState('info', '요청 정보를 불러오지 못했습니다', errorText(result),
+      h('a', { class: 'btn secondary sm', href: '/blocks.html' }, '차단 현황으로')));
+    summaryBox.replaceChildren();
+    actionBox.replaceChildren();
     return;
   }
   // 내용이 바뀐 경우에만 다시 그림 — 입력 중인 값이 지워지지 않게 함
   const snapshot = JSON.stringify(result.data);
   if (snapshot === lastSnapshot) return;
   lastSnapshot = snapshot;
-  renderInfo(result.data);
-  actions.replaceChildren(renderActions(result.data));
-  renderHistory(result.data.moveRequests);
+  const target = result.data;
+  const dp = target.doubleParking;
+
+  if (target.viewerRole === 'PARKER') {
+    $('#back').href = '/double-parking.html';
+    $('#back span').textContent = '이중주차';
+    $('#title').textContent = `${target.blockedVehicle.plate} 차주의 이동 요청`;
+  } else {
+    $('#title').textContent = `${dp.vehicle.plate} 차량 이동 요청`;
+  }
+  document.title = `${$('#title').textContent} · ${BRAND}`;
+  const latest = target.moveRequests[0];
+  $('#statusBadge').replaceChildren(dp.status !== 'ACTIVE' ? badge('이동 완료', 'success') : latest ? requestBadge(latest.status) : badge('진행 중', 'primary', true));
+
+  const step = progress(target);
+  $('#steps').replaceChildren(...['요청', '응답', '합의', '이동 완료'].map((label, i) =>
+    h('div', { class: `step ${i < step ? 'done' : ''}` }, h('i'), label)));
+  threadBox.replaceChildren(...buildThread(target));
+  summaryBox.replaceChildren(...summaryView(target));
+  actionBox.replaceChildren(h('div', { class: 'card-body' }, ...actionView(target)));
 }
 
-requireUser().then((user) => {
-  if (!user) return;
-  if (!targetId) {
-    showMessage(message, '대상이 지정되지 않았습니다. 차단 현황에서 선택해 주세요.', true);
-    return;
-  }
+initPage();
+if (!targetId) {
+  threadBox.replaceChildren(emptyState('info', '대상이 지정되지 않았습니다', '차단 현황에서 차량을 선택해 주세요.',
+    h('a', { class: 'btn secondary sm', href: '/blocks.html' }, '차단 현황으로')));
+} else {
   load();
   window.addEventListener('new-notification', load);
-});
+}

@@ -1,29 +1,37 @@
 <!doctype html>
-<!-- 김명관 / 60220889 — 주민 차량 등록 화면 -->
+<!-- 김명관 / 60220889 — 내 차량 화면 -->
 <html lang="ko">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>주민 차량 등록 · 아파트 주차장 관리</title>
-  <link rel="icon" href="data:," />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>내 차량 · 단지주차</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/fonts/Pretendard-Regular.subset.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/Pretendard-SemiBold.subset.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
-  <header id="nav"></header>
-  <main class="container">
-    <h1>내 차량</h1>
-    <p class="muted">등록한 차량번호가 이중주차 알림의 대상이 됩니다.</p>
-    <form id="form" class="card form-row">
-      <label>차량번호 <input name="plate" placeholder="예: 12가3456" required /></label>
-      <button class="btn">차량 등록</button>
-    </form>
-    <p id="message" class="msg"></p>
-    <div class="table-wrap">
-      <table class="list">
-        <thead><tr><th>차량번호</th><th>등록일</th><th></th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
+  <header id="appHeader" class="app-header"></header>
+  <main class="page narrow">
+    <div class="page-head">
+      <div>
+        <h1>내 차량</h1>
+        <p class="lead">등록한 차량번호로 이중주차 알림을 받습니다.</p>
+      </div>
     </div>
+    <form id="form" class="card card-body form" novalidate style="margin-bottom:24px">
+      <div class="field">
+        <label for="plate">차량 추가</label>
+        <div class="input-group">
+          <input id="plate" name="plate" class="input plate-input" placeholder="예: 12가3456" autocomplete="off" required />
+          <button class="btn" id="submit">등록</button>
+        </div>
+        <span class="hint">띄어쓰기는 자동으로 정리됩니다. 지역명이 있는 번호판(서울12가3456)도 등록할 수 있어요.</span>
+      </div>
+    </form>
+    <div class="section-head"><h2>등록한 차량 <span class="count" id="count"></span></h2></div>
+    <div id="list"></div>
   </main>
   <script src="/js/common.js"></script>
   <script src="/js/vehicles.js"></script>

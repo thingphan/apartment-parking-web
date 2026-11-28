@@ -1,30 +1,59 @@
 <!doctype html>
-<!-- 김명관 / 60220889 — 관리자 구역 통제 화면 -->
+<!-- 김명관 / 60220889 — 구역 통제 화면 -->
 <html lang="ko">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>관리자 구역 통제 · 아파트 주차장 관리</title>
-  <link rel="icon" href="data:," />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>구역 통제 · 단지주차</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/fonts/Pretendard-Regular.subset.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/Pretendard-SemiBold.subset.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
-  <header id="nav"></header>
-  <main class="container">
-    <h1>구역 통제 관리</h1>
-    <form id="form" class="card form-row">
-      <label>구역 <select name="zoneId" required></select></label>
-      <label>시작 <input name="startAt" type="datetime-local" required /></label>
-      <label>종료 <input name="endAt" type="datetime-local" required /></label>
-      <label>사유 <input name="reason" maxlength="50" placeholder="예: 바닥 물청소" required /></label>
-      <button class="btn">통제 등록</button>
-    </form>
-    <p id="message" class="msg"></p>
-    <div class="table-wrap">
-      <table class="list">
-        <thead><tr><th>상태</th><th>구역</th><th>통제 시간</th><th>사유</th><th></th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
+  <header id="appHeader" class="app-header"></header>
+  <main class="page">
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">관리사무소</p>
+        <h1>구역 통제</h1>
+        <p class="lead">청소·공사 일정을 등록하면 방문차량 안내와 지도에 바로 반영됩니다.</p>
+      </div>
+    </div>
+    <div class="layout-side">
+      <section>
+        <div class="section-head">
+          <h2>통제 일정</h2>
+          <div class="segmented" id="filter">
+            <button type="button" class="active" data-scope="upcoming">진행·예정</button>
+            <button type="button" data-scope="all">전체</button>
+          </div>
+        </div>
+        <div id="list"></div>
+      </section>
+      <aside class="sticky">
+        <form id="form" class="card card-body form" novalidate>
+          <p class="card-title">통제 일정 등록</p>
+          <div class="field">
+            <label for="zoneId">구역</label>
+            <select id="zoneId" name="zoneId" class="input" required></select>
+          </div>
+          <div class="field">
+            <label for="startAt">시작</label>
+            <input id="startAt" name="startAt" class="input" type="datetime-local" required />
+          </div>
+          <div class="field">
+            <label for="endAt">종료</label>
+            <input id="endAt" name="endAt" class="input" type="datetime-local" required />
+          </div>
+          <div class="field">
+            <label for="reason">사유</label>
+            <input id="reason" name="reason" class="input" maxlength="50" placeholder="예: 바닥 물청소" required />
+          </div>
+          <button class="btn block" id="submit">통제 등록</button>
+        </form>
+      </aside>
     </div>
   </main>
   <script src="/js/common.js"></script>

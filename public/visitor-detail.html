@@ -3,20 +3,32 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>방문차량 상세 · 아파트 주차장 관리</title>
-  <link rel="icon" href="data:," />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>방문차량 상세 · 단지주차</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/fonts/Pretendard-Regular.subset.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/Pretendard-SemiBold.subset.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
-  <header id="nav"></header>
-  <main class="container">
-    <h1>방문차량 상세</h1>
-    <div id="info"></div>
-    <p id="message" class="msg"></p>
-    <h2>구역 안내</h2>
-    <div id="guide"></div>
-    <p><a href="/visitors.html">← 목록</a></p>
+  <header id="appHeader" class="app-header"></header>
+  <main class="page">
+    <a class="back-link" href="/visitors.html" id="back"><i data-icon="chevronLeft" data-size="16"></i><span>방문차량</span></a>
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">방문차량</p>
+        <h1 id="title"><span class="skeleton" style="display:inline-block;width:160px;height:30px"></span></h1>
+      </div>
+      <div class="actions" id="actions"></div>
+    </div>
+    <div class="layout-side">
+      <section>
+        <div class="section-head" style="margin-top:0"><h2>주차 구역 안내</h2></div>
+        <div id="guide"><div class="skeleton" style="height:200px"></div></div>
+      </section>
+      <aside class="sticky"><div class="card"><div class="card-body" id="info"></div></div></aside>
+    </div>
   </main>
   <script src="/js/common.js"></script>
   <script src="/js/visitor-detail.js"></script>

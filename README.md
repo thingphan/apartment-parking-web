@@ -58,7 +58,14 @@ npm run dev
 | ③ 방문차량 등록과 구역 안내 | `visitorController.create`, `utils/zoneGuide.ts` |
 | ④ 단지 전체 주차 여유 안내 | `parkingController`, `parkingStore.getAvailability`, `utils/availability.ts` |
 
+## 화면
+
+로그인 후 **홈**(내 차 차단 여부 · 여유 면수 · 다가오는 방문차량 · 최근 알림)에서 시작합니다.
+주차장 지도, 이중주차, 차단 현황·알림, 이동 요청, 방문차량(목록 · 상세 · 등록·수정), 내 차량,
+관리사무소 전용 구역 통제 · 방문차량 조회 화면이 있으며 모바일에서는 하단 탭바로 이동합니다.
+글꼴은 `public/fonts`의 Pretendard(SIL Open Font License, `OFL-Pretendard.txt`)를 사용합니다.
+
 ## 브라우저 알림
 
-상단 메뉴의 **🔔 알림 켜기**를 눌러 권한을 허용하면 새 알림이 팝업으로도 표시됩니다(약 20초 주기 확인).
+오른쪽 위 프로필 메뉴의 **브라우저 알림 켜기**로 권한을 허용하면 새 알림이 팝업으로도 표시됩니다(약 20초 주기 확인).
 세션은 서버 메모리에 저장하므로 서버를 다시 시작하면 다시 로그인해야 합니다.

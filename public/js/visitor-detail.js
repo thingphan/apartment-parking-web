@@ -1,51 +1,55 @@
 // 김명관 / 60220889 — 방문차량 상세 (고유③ 구역 안내 포함)
-const message = $('#message');
-const info = $('#info');
 const id = qs('id');
 
-async function removeVisitor(visitor) {
-  if (!confirm(`${visitor.plate} 방문 등록을 삭제할까요?`)) return;
-  const result = await api(`/visitors/${visitor.id}`, { method: 'DELETE' });
+async function removeVisitor(visitor, button) {
+  const ok = await confirmDialog({
+    title: '방문 등록을 삭제할까요?',
+    message: `${visitor.plate} · ${fmtRange(visitor.startAt, visitor.endAt)}`,
+    confirmText: '삭제', danger: true,
+  });
+  if (!ok) return;
+  const result = await withLoading(button, () => api(`/visitors/${visitor.id}`, { method: 'DELETE' }));
   if (!result.ok) {
-    showMessage(message, errorText(result), true);
+    toastError(result);
     return;
   }
   location.href = '/visitors.html';
 }
 
-async function load(user) {
-  const result = await api(`/visitors/${encodeURIComponent(id)}`);
+async function load() {
+  const [result, user] = await Promise.all([api(`/visitors/${encodeURIComponent(id)}`), initPage()]);
+  if (!user) return;
   if (!result.ok) {
-    showMessage(message, errorText(result), true);
+    $('#title').textContent = '방문차량';
+    $('#guide').replaceChildren(h('div', { class: 'list' }, emptyState('info', '방문차량을 찾을 수 없습니다', errorText(result),
+      h('a', { class: 'btn secondary sm', href: '/visitors.html' }, '목록으로'))));
+    $('#info').closest('.card').hidden = true;
     return;
   }
   const visitor = result.data;
-  const card = el('article', null, 'card');
-  card.append(
-    el('h3', visitor.plate),
-    el('p', `방문 시작: ${fmt(visitor.startAt)}`),
-    el('p', `방문 종료: ${fmt(visitor.endAt)}`),
-    el('p', `메모: ${visitor.memo || '없음'}`),
-    el('p', `등록 주민: ${visitor.user.name}`),
-  );
+  if (user.role === 'ADMIN' && visitor.userId !== user.id) {
+    $('#back').href = '/admin-visitors.html';
+  }
+  $('#title').replaceChildren(plate(visitor.plate, 'lg'));
+  document.title = `${visitor.plate} · ${BRAND}`;
+
   // 작성자 본인에게만 수정·삭제 버튼 표시 (서버에서도 403으로 확인)
   if (visitor.userId === user.id) {
-    const actions = el('div', null, 'actions');
-    actions.append(
-      link('수정', `/visitor-form.html?id=${visitor.id}`, 'btn secondary'),
-      button('삭제', () => removeVisitor(visitor), 'btn danger'),
-    );
-    card.append(actions);
+    const del = h('button', { type: 'button', class: 'btn danger' }, icon('trash', 18), '삭제');
+    del.addEventListener('click', () => removeVisitor(visitor, del));
+    $('#actions').replaceChildren(
+      h('a', { class: 'btn secondary', href: `/visitor-form.html?id=${visitor.id}` }, icon('edit', 18), '수정'), del);
   }
-  info.replaceChildren(card);
+
+  $('#info').replaceChildren(
+    h('div', { class: 'card-head', style: 'margin-bottom:16px' }, h('p', { class: 'card-title' }, '방문 정보'), visitState(visitor)),
+    h('dl', { class: 'kv' },
+      h('dt', {}, '방문 시작'), h('dd', {}, fmtWhen(visitor.startAt)),
+      h('dt', {}, '방문 종료'), h('dd', {}, fmtWhen(visitor.endAt)),
+      h('dt', {}, '메모'), h('dd', {}, visitor.memo || '없음'),
+      h('dt', {}, '등록 주민'), h('dd', {}, visitor.user.name)));
   renderGuide($('#guide'), visitor.zoneGuide);
 }
 
-requireUser().then((user) => {
-  if (!user) return;
-  if (!id) {
-    showMessage(message, '방문차량이 지정되지 않았습니다.', true);
-    return;
-  }
-  load(user);
-});
+if (id) load();
+else location.replace('/visitors.html');

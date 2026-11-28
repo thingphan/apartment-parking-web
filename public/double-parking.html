@@ -1,38 +1,64 @@
 <!doctype html>
-<!-- 김명관 / 60220889 — 이중주차 등록·수정 화면 -->
+<!-- 김명관 / 60220889 — 이중주차 화면 -->
 <html lang="ko">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>이중주차 등록·수정 · 아파트 주차장 관리</title>
-  <link rel="icon" href="data:," />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>이중주차 · 단지주차</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/fonts/Pretendard-Regular.subset.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/Pretendard-SemiBold.subset.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
-  <header id="nav"></header>
-  <main class="container">
-    <h1>이중주차</h1>
-    <h2>내 이중주차</h2>
-    <div id="mine"></div>
-
-    <h2 id="formTitle">이중주차 등록</h2>
-    <form id="form" class="card form-col">
-      <div id="createFields" class="form-col">
-        <label>내 차량 <select name="vehicleId"></select></label>
-        <div>
-          <p class="muted">막고 있는 차량번호 (최대 5대)</p>
-          <div id="plates"></div>
-          <button type="button" id="addPlate" class="btn secondary">번호 추가</button>
-        </div>
+  <header id="appHeader" class="app-header"></header>
+  <main class="page">
+    <div class="page-head">
+      <div>
+        <h1>이중주차</h1>
+        <p class="lead">막고 있는 차량번호를 입력하면 해당 차주에게 바로 알림이 갑니다.</p>
       </div>
-      <label>이동 예정 시각 (24시간 이내) <input name="expectedMoveAt" type="datetime-local" required /></label>
-      <label>주차 위치 메모 (선택) <input name="locationMemo" maxlength="100" placeholder="예: B1 A구역 3번 기둥 앞" /></label>
-      <div class="actions">
-        <button class="btn" id="submitButton">등록하고 알림 보내기</button>
-        <button type="button" class="btn secondary" id="cancelEdit" hidden>수정 취소</button>
-      </div>
-    </form>
-    <p id="message" class="msg"></p>
+    </div>
+    <div class="layout-side">
+      <section>
+        <div class="section-head"><h2>내 이중주차</h2></div>
+        <div id="mine"></div>
+      </section>
+      <aside class="sticky">
+        <form id="form" class="card card-body form" novalidate>
+          <div class="card-head">
+            <div>
+              <p class="card-title" id="formTitle">이중주차 등록</p>
+              <p class="muted" id="formLead">이동할 시각을 함께 알려 주세요.</p>
+            </div>
+            <button type="button" class="btn ghost sm" id="cancelEdit" hidden>취소</button>
+          </div>
+          <div id="createFields" class="form">
+            <div class="field">
+              <label for="vehicleId">내 차량</label>
+              <select id="vehicleId" name="vehicleId" class="input"></select>
+            </div>
+            <div class="field">
+              <span class="field-label">막고 있는 차량</span>
+              <div id="plates" class="form" style="gap:8px"></div>
+              <button type="button" class="btn ghost sm" id="addPlate" style="align-self:flex-start"><i data-icon="plus" data-size="16"></i>차량 추가</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="expectedMoveAt">이동 예정 시각</label>
+            <input id="expectedMoveAt" name="expectedMoveAt" class="input" type="datetime-local" required />
+            <div id="timeChips"></div>
+            <span class="hint">지금부터 24시간 이내로 정할 수 있어요.</span>
+          </div>
+          <div class="field">
+            <label for="locationMemo">주차 위치 <span class="muted">(선택)</span></label>
+            <input id="locationMemo" name="locationMemo" class="input" maxlength="100" placeholder="예: B1 A구역 3번 기둥 앞" />
+          </div>
+          <button class="btn block" id="submit">등록하고 알림 보내기</button>
+        </form>
+      </aside>
+    </div>
   </main>
   <script src="/js/common.js"></script>
   <script src="/js/double-parking.js"></script>

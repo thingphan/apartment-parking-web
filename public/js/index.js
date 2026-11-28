@@ -1,6 +1,4 @@
-// 김명관 / 60220889 — 시작 화면: 로그인 여부에 따라 이동
-(async () => {
-  // 로그인하지 않았으면 api()가 로그인 화면으로 이동시킴
-  const result = await api('/auth/me');
-  if (result.ok) location.replace('/map.html');
-})();
+// 김명관 / 60220889 — 시작: 로그인 여부에 따라 홈 또는 로그인 화면으로 이동
+fetch('/auth/me')
+  .then((res) => location.replace(res.ok ? '/home.html' : '/login.html'))
+  .catch(() => location.replace('/login.html'));
