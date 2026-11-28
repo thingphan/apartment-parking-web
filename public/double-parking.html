@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- 김명관 / 60220889 — 이중주차 등록·수정 화면 -->
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>이중주차 등록·수정 · 아파트 주차장 관리</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header id="nav"></header>
+  <main class="container">
+    <h1>이중주차</h1>
+    <h2>내 이중주차</h2>
+    <div id="mine"></div>
+
+    <h2 id="formTitle">이중주차 등록</h2>
+    <form id="form" class="card form-col">
+      <div id="createFields" class="form-col">
+        <label>내 차량 <select name="vehicleId"></select></label>
+        <div>
+          <p class="muted">막고 있는 차량번호 (최대 5대)</p>
+          <div id="plates"></div>
+          <button type="button" id="addPlate" class="btn secondary">번호 추가</button>
+        </div>
+      </div>
+      <label>이동 예정 시각 (24시간 이내) <input name="expectedMoveAt" type="datetime-local" required /></label>
+      <label>주차 위치 메모 (선택) <input name="locationMemo" maxlength="100" placeholder="예: B1 A구역 3번 기둥 앞" /></label>
+      <div class="actions">
+        <button class="btn" id="submitButton">등록하고 알림 보내기</button>
+        <button type="button" class="btn secondary" id="cancelEdit" hidden>수정 취소</button>
+      </div>
+    </form>
+    <p id="message" class="msg"></p>
+  </main>
+  <script src="/js/common.js"></script>
+  <script src="/js/double-parking.js"></script>
+</body>
+</html>

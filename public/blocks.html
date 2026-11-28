@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- 김명관 / 60220889 — 내 차량 차단 현황·알림함 화면 -->
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>내 차량 차단 현황·알림함 · 아파트 주차장 관리</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header id="nav"></header>
+  <main class="container">
+    <h1>내 차량 차단 현황</h1>
+    <div id="blocked"></div>
+
+    <div class="card-head">
+      <h2>알림함</h2>
+      <div class="form-row">
+        <label class="checkbox"><input type="checkbox" id="unreadOnly" /> 안 읽은 것만</label>
+        <button type="button" class="btn secondary" id="readAll">모두 읽음</button>
+      </div>
+    </div>
+    <p id="message" class="msg"></p>
+    <div id="notices"></div>
+  </main>
+  <script src="/js/common.js"></script>
+  <script src="/js/blocks.js"></script>
+</body>
+</html>
