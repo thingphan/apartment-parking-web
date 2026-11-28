@@ -7,7 +7,7 @@
 **이중주차, 내려가기 전에 확인하세요.**<br />
 이중주차 알림부터 비대면 이동 시간 조율, 방문차량 구역 안내까지 — 아파트 단지 주차 관리 웹 서비스
 
-![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=nodedotjs&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-22.12%2B-339933?logo=nodedotjs&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
 ![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?logo=prisma&logoColor=white)
@@ -100,7 +100,7 @@
 
 ## 빠른 시작
 
-> 필요 환경: **Node.js 22 이상**, PostgreSQL(Supabase 권장 — **서울 리전**이면 응답이 빠릅니다)
+> 필요 환경: **Node.js 22.12 이상** (Prisma 7.10.1 요구 사항: `^20.19 || ^22.12 || >=24.0`), PostgreSQL(Supabase 권장 — **서울 리전**이면 응답이 빠릅니다)
 
 ```bash
 # 1. 환경 변수 — .env.example을 복사한 뒤 DATABASE_URL에 Supabase Session pooler 연결 문자열 입력
@@ -330,7 +330,7 @@ stateDiagram-v2
 
 </details>
 
-모든 오류 응답은 `{ "message": "..." }` 형식입니다. 검증 순서는 **형식 `400` → 대상 `404` → 권한 `403` → 상태 충돌 `409`** 입니다.
+모든 오류 응답은 `{ "message": "..." }` 형식입니다. 로그인 확인(`401`)과 관리자 확인(`403`)이 Router에서 먼저 실행되고, Controller 안의 검증 순서는 API마다 다릅니다(설명 문서 4장).
 
 ---
 
