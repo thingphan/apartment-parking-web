@@ -1,0 +1,33 @@
+{
+  "name": "apartment-parking",
+  "version": "1.0.0",
+  "description": "고급웹프로그래밍 기말 프로젝트 — 아파트 주차장 관리 웹",
+  "type": "module",
+  "scripts": {
+    "postinstall": "prisma generate",
+    "dev": "tsx watch --env-file=.env src/app.ts",
+    "check": "tsc --noEmit",
+    "build": "tsc",
+    "start": "node --env-file=.env dist/app.js",
+    "reset": "prisma migrate reset --force && prisma db seed",
+    "test:http": "node tools/run-requests.mjs"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "bcrypt": "^6.0.0",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
+    "@types/express": "^5.0.6",
+    "@types/express-session": "^1.19.0",
+    "@types/node": "^26.6.5",
+    "@types/pg": "^8.23.1",
+    "prisma": "^7.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
