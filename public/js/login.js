@@ -4,8 +4,8 @@ const submit = $('#submit');
 
 const DEMO_ACCOUNTS = [
   ['a@test.com', '홍길동 (주민 A)'],
-  ['b@test.com', '이서연 (주민 B)'],
-  ['c@test.com', '박지호 (주민 C)'],
+  ['b@test.com', '주민B'],
+  ['c@test.com', '주민C'],
   ['admin@test.com', '관리사무소'],
 ];
 

@@ -414,9 +414,9 @@ npx prisma generate
 |---|---|---|---|---|---|
 | 1 | admin@test.com | 관리사무소 | ADMIN | 1 | 관리자 |
 | 2 | a@test.com | 홍길동 | RESIDENT | 1 | **사용자 A** |
-| 3 | b@test.com | 이서연 | RESIDENT | 1 | **사용자 B** |
-| 4 | c@test.com | 박지호 | RESIDENT | 1 | 사용자 C |
-| 5 | d@test.com | 최유나 | RESIDENT | 2 | 다른 단지 사용자 |
+| 3 | b@test.com | 주민B | RESIDENT | 1 | **사용자 B** |
+| 4 | c@test.com | 주민C | RESIDENT | 1 | 사용자 C |
+| 5 | d@test.com | 주민D | RESIDENT | 2 | 다른 단지 사용자 |
 
 ### 5.3 주민 차량
 | id | plate | owner | complex |
@@ -920,7 +920,7 @@ Controller 작성 패턴은 과제3 `bookController.ts`를 따른다: `RequestHa
 **필수 시나리오**
 | No | 요청 | 본문/설명 | 기대 |
 |---|---|---|---|
-| 01 | POST /auth/signup | `{"email":"new@test.com","password":"pass1234","name":"정하늘","complexId":1}` | 201 (user id 6) |
+| 01 | POST /auth/signup | `{"email":"new@test.com","password":"pass1234","name":"주민E","complexId":1}` | 201 (user id 6) |
 | 02 | POST /auth/login | A: `a@test.com / pass1234` | 200 |
 | 03 | POST /visitors | `{"plate":"50러1234","startAt":"2026-12-20T09:00:00+09:00","endAt":"2026-12-20T18:00:00+09:00","memo":"이삿짐 차량"}` | 201 · id 5 · zoneGuide.available = B1 A구역, 지상 방문자 구역 / restricted = B2 A구역, B2 B구역 |
 | 04 | POST /visitors | 차량번호 없음 `{"startAt":…,"endAt":…}` | 400 |

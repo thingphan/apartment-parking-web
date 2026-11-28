@@ -13,7 +13,7 @@
 POST {{baseUrl}}/auth/signup
 Content-Type: application/json
 
-{ "email": "new@test.com", "password": "pass1234", "name": "정하늘", "complexId": 1 }
+{ "email": "new@test.com", "password": "pass1234", "name": "주민E", "complexId": 1 }
 
 ### 02. 사용자 A 로그인 → 200
 POST {{baseUrl}}/auth/login
