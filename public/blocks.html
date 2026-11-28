@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#ffffff" />
-  <title>차단 현황 · 단지주차</title>
+  <title>이동 요청 · 차곡차곡</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="/fonts/Pretendard-Regular.subset.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/Pretendard-SemiBold.subset.woff2" as="font" type="font/woff2" crossorigin />
@@ -16,11 +16,17 @@
   <main class="page narrow">
     <div class="page-head">
       <div>
-        <h1>차단 현황</h1>
-        <p class="lead">내 차를 막고 있는 차량과 받은 알림을 확인하세요.</p>
+        <h1>이동 요청</h1>
+        <p class="lead">내 차 앞의 차량을 확인하고, 이웃과 이동 시간을 맞춰요.</p>
       </div>
+      <a class="btn secondary" href="/double-parking.html">내 이중주차 관리</a>
     </div>
+    <div class="section-head"><h2>내 차를 막은 차량</h2></div>
     <div id="blocked"></div>
+    <section class="section" id="incomingSection">
+      <div class="section-head"><h2>내게 온 이동 요청</h2><a class="text-link" href="/double-parking.html">이중주차 관리<i data-icon="chevronRight" data-size="16"></i></a></div>
+      <div id="incoming"><div class="skeleton" style="height:80px"></div></div>
+    </section>
     <section class="section" id="notices">
       <div class="section-head">
         <h2>알림</h2>

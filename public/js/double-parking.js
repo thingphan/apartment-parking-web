@@ -11,7 +11,7 @@ let vehicles = [];
 function addPlateInput(value = '') {
   if (platesBox.children.length >= MAX_PLATES) return;
   const input = h('input', {
-    class: 'input plate-input plate-field', placeholder: '막고 있는 차량번호 (예: 12가3456)', autocomplete: 'off', value,
+    class: 'input plate-input plate-field', placeholder: '예: 12가3456', 'aria-label': '내가 앞을 막은 차량번호', autocomplete: 'off', value,
   });
   input.addEventListener('input', () => input.classList.remove('invalid'));
   const remove = h('button', { type: 'button', class: 'icon-btn', 'aria-label': '이 번호 삭제' }, icon('x', 18));

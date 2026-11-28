@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#ffffff" />
-  <title>회원가입 · 단지주차</title>
+  <title>회원가입 · 차곡차곡</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="/fonts/Pretendard-Regular.subset.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/Pretendard-SemiBold.subset.woff2" as="font" type="font/woff2" crossorigin />
@@ -13,21 +13,15 @@
 </head>
 <body>
   <div class="auth">
-    <aside class="auth-aside">
-      <a class="brand" href="/login.html"><span class="brand-mark">P</span><span>단지주차<small>아파트 주차장 관리</small></span></a>
-      <div>
-        <h2>막힌 차, 이제<br />내려가기 전에 압니다</h2>
-        <p>이중주차 알림부터 이동 시간 조율, 방문차량 등록까지 우리 단지 주차를 한곳에서 관리하세요.</p>
-        <ul>
-          <li><i data-icon="bell"></i>이중주차가 생기면 막힌 차주에게 바로 알림</li>
-          <li><i data-icon="message"></i>얼굴 붉힐 일 없는 비대면 이동 요청</li>
-          <li><i data-icon="calendar"></i>방문 시간에 맞춘 주차 구역 안내</li>
-        </ul>
-      </div>
-      <div class="lot" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <p style="color:#6f819b;font-size:13px">© 2026 단지주차</p>
-    </aside>
-    <main class="auth-main">
+    <header class="auth-header"><a class="brand" href="/login.html"><img class="brand-symbol" src="/brand-mark.svg" alt="" width="32" height="32" /><span class="brand-name">차곡차곡</span></a><a href="/login.html">로그인</a></header>
+    <div class="auth-content">
+      <aside class="auth-aside">
+        <p class="eyebrow">이웃과 함께 쓰는 주차 생활</p>
+        <h2>우리 단지 주차,<br /><em>차곡차곡.</em></h2>
+        <p>이중주차 알림부터 방문차량 등록까지.<br />이웃과 주차 시간을 맞춰 보세요.</p>
+        <img class="auth-illustration" src="/parking-illustration.svg" alt="주차 칸에 나란히 놓인 자동차 그림" width="360" height="200" />
+      </aside>
+      <main class="auth-main">
       <div class="auth-box">
         <h1>회원가입</h1>
         <p class="lead">거주하는 단지를 선택하고 계정을 만드세요.</p>
@@ -53,6 +47,8 @@
         <p class="auth-foot">이미 계정이 있나요? <a href="/login.html">로그인</a></p>
       </div>
     </main>
+    </div>
+    <footer class="auth-footer">차곡차곡 · 우리 단지의 편안한 주차 생활</footer>
   </div>
   <script src="/js/common.js"></script>
   <script src="/js/signup.js"></script>

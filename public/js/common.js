@@ -2,7 +2,7 @@
 // 모든 화면이 공통으로 사용하는 모듈 — fetch 요청, 화면 요소 생성, 헤더·탭바, 알림, 토스트, 확인창
 // 서버에서 받은 값은 textContent로만 넣음 (HTML로 해석되지 않도록 — XSS 방지)
 
-const BRAND = '단지주차';
+const BRAND = '차곡차곡';
 const POLL_INTERVAL_MS = 20_000;
 
 const REQUEST_STATUS = {
@@ -30,35 +30,8 @@ const NOTICE_STYLE = {
 };
 
 // ── 아이콘 (24×24, 선 아이콘) ─────────────────────────
-const ICONS = {
-  home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
-  parking: 'M4 4h16v16H4zM10 16V8h3a2.5 2.5 0 0 1 0 5h-3',
-  car: 'M5 17h14M6.5 17v2.5M17.5 17v2.5M3 17v-4l2.2-5.5A2 2 0 0 1 7.1 6h9.8a2 2 0 0 1 1.9 1.5L21 13v4M3 13h18M7 14.5h1M16 14.5h1',
-  alert: 'M12 3.5 2.5 20h19zM12 10v4.5M12 17.2h.01',
-  visitor: 'M15 20a6 6 0 0 0-12 0M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M16 11h6',
-  bell: 'M6 9a6 6 0 1 1 12 0c0 6.5 2.5 8.5 2.5 8.5h-17S6 15.5 6 9M10.3 21a2 2 0 0 0 3.4 0',
-  calendar: 'M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5zM16 3v4M8 3v4M4 10h16',
-  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7.5V12l3 2',
-  pin: 'M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12M12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5',
-  plus: 'M12 5v14M5 12h14',
-  check: 'M5 12.5 10 17.5l9-10',
-  x: 'M6.5 6.5l11 11M17.5 6.5l-11 11',
-  chevronRight: 'M9.5 6l6 6-6 6',
-  chevronLeft: 'M14.5 6l-6 6 6 6',
-  logout: 'M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16.5 5.5 12 10 7.5M5.5 12H15',
-  shield: 'M12 3 4.5 6v6c0 4.6 3.2 7.8 7.5 9 4.3-1.2 7.5-4.4 7.5-9V6z',
-  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4',
-  trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
-  edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
-  message: 'M4 5.5h16v11H9l-5 4z',
-  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 11v5M12 7.8h.01',
-  cone: 'M12 3 18 20H6zM8.2 14h7.6M9.8 9h4.4M4 20h16',
-  arrowRight: 'M5 12h14M13 6l6 6-6 6',
-  send: 'M20.5 3.5 10 14M20.5 3.5 14 20.5l-4-6.5-6.5-4z',
-  layers: 'M12 3 3 8l9 5 9-5zM3 13l9 5 9-5',
-};
-
-function icon(name, size = 20, strokeWidth = 1.8) {
+// Lucide 0.468.0 SVG sprite: /icons.svg; license: /licenses/lucide.txt
+function icon(name, size = 20, strokeWidth = 1.75) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('width', size);
@@ -69,9 +42,11 @@ function icon(name, size = 20, strokeWidth = 1.8) {
   svg.setAttribute('stroke-linecap', 'round');
   svg.setAttribute('stroke-linejoin', 'round');
   svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  path.setAttribute('d', ICONS[name] ?? '');
-  svg.append(path);
+  svg.setAttribute('focusable', 'false');
+  svg.setAttribute('class', 'icon');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', `/icons.svg#${name}`);
+  svg.append(use);
   return svg;
 }
 
@@ -321,8 +296,8 @@ function navItems(user) {
   const items = [
     ['/home.html', '홈', 'home'],
     ['/map.html', '주차장', 'parking'],
+    ['/blocks.html', '이동 요청', 'message'],
     ['/double-parking.html', '이중주차', 'layers'],
-    ['/blocks.html', '차단 현황', 'alert'],
     [user.role === 'ADMIN' ? '/admin-visitors.html' : '/visitors.html', '방문차량', 'visitor'],
     ['/vehicles.html', '내 차량', 'car'],
   ];
@@ -366,7 +341,7 @@ function renderHeader(user) {
   const nav = h('nav', { class: 'main-nav', 'aria-label': '주요 메뉴' });
   navItems(user).forEach(([href, text], index, all) => {
     if (user.role === 'ADMIN' && index === all.length - 1) nav.append(h('span', { class: 'divider' }));
-    nav.append(h('a', { href, class: isActive(href) ? 'active' : '' }, text));
+    nav.append(h('a', { href, class: isActive(href) ? 'active' : '', 'aria-current': isActive(href) ? 'page' : null }, text));
   });
 
   const bell = h('button', {
@@ -377,12 +352,12 @@ function renderHeader(user) {
   const avatar = h('button', {
     type: 'button', class: 'avatar-btn', 'aria-label': '내 정보', 'data-popover': 'user',
     onclick: () => (openPopover?.dataset.kind === 'user' ? closePopover() : showUserPopover(user)),
-  }, h('span', { class: 'avatar' }, user.name.slice(0, 1)), h('span', { class: 'who' }, user.name));
+  }, h('span', { class: 'avatar' }, icon('user', 18)), h('span', { class: 'who' }, user.name));
 
   header.replaceChildren(h('div', { class: 'header-inner' },
     h('a', { class: 'brand', href: '/home.html' },
-      h('span', { class: 'brand-mark' }, 'P'),
-      h('span', {}, BRAND, h('small', {}, user.complexName))),
+      h('img', { class: 'brand-symbol', src: '/brand-mark.svg', alt: '', width: 32, height: 32 }),
+      h('span', {}, h('span', { class: 'brand-name' }, BRAND), h('small', {}, user.complexName))),
     nav,
     h('div', { class: 'header-actions' }, bell, avatar)));
 
@@ -392,9 +367,18 @@ function renderHeader(user) {
     tabBar = h('nav', { id: 'tabBar', class: 'tab-bar', 'aria-label': '하단 메뉴' });
     document.body.append(tabBar);
   }
-  const tabs = navItems(user).filter(([href]) => href !== '/blocks.html' && href !== '/admin-closures.html');
-  tabBar.replaceChildren(...tabs.map(([href, text, iconName]) =>
-    h('a', { href, class: isActive(href) ? 'active' : '' }, icon(iconName, 22), text)));
+  const tabs = navItems(user).filter(([href]) => href !== '/double-parking.html' && href !== '/admin-closures.html');
+  tabBar.replaceChildren(...tabs.map(([href, text, iconName]) => {
+    const active = isActive(href) || (href === '/blocks.html' && location.pathname === '/double-parking.html');
+    return h('a', { href, class: active ? 'active' : '', 'aria-current': active ? 'page' : null }, icon(iconName, 23), h('span', {}, text));
+  }));
+  const main = document.querySelector('main');
+  if (main) {
+    main.id ||= 'mainContent';
+    if (!$('.skip-link')) document.body.prepend(h('a', { class: 'skip-link', href: `#${main.id}` }, '본문으로 바로가기'));
+    if (!$('.app-footer')) main.after(h('footer', { class: 'app-footer' },
+      h('span', { class: 'footer-brand' }, BRAND), h('span', {}, '우리 단지의 편안한 주차 생활')));
+  }
 }
 
 function showUserPopover(user) {

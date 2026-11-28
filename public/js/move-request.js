@@ -62,10 +62,10 @@ async function send(button, path, body, successText) {
 }
 
 function timeForm({ label, hint, buttonText, presets, onSubmit }) {
-  const input = h('input', { class: 'input', type: 'datetime-local', required: true });
+  const input = h('input', { class: 'input', id: 'requestTime', type: 'datetime-local', required: true });
   const button = h('button', { class: 'btn block' }, icon('send', 18), buttonText);
   const form = h('form', { class: 'form', novalidate: true },
-    h('div', { class: 'field' }, h('label', {}, label), input, timeChips(input, presets), hint ? h('span', { class: 'hint' }, hint) : null));
+    h('div', { class: 'field' }, h('label', { for: 'requestTime' }, label), input, timeChips(input, presets), hint ? h('span', { class: 'hint' }, hint) : null));
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     formError(form, null);
@@ -90,7 +90,7 @@ function presetsBefore(limitIso) {
 }
 
 function requestForm(target) {
-  const message = h('input', { class: 'input', maxlength: 100, placeholder: '예: 아침 7시에 출근해야 해요' });
+  const message = h('input', { class: 'input', id: 'requestMessage', maxlength: 100, placeholder: '예: 아침 7시에 출근해야 해요' });
   const f = timeForm({
     label: '희망 이동 시각',
     hint: `지금 안내된 ${fmtWhen(target.doubleParking.expectedMoveAt)}보다 이른 시각으로 요청할 수 있어요.`,
@@ -99,7 +99,7 @@ function requestForm(target) {
     onSubmit: (desiredAt, button) => send(button, `/targets/${targetId}/move-requests`,
       { desiredAt, message: message.value }, '이동 요청을 보냈어요. 응답이 오면 알려 드릴게요.'),
   });
-  f.append(h('div', { class: 'field' }, h('label', {}, '메시지 ', h('span', { class: 'muted' }, '(선택)')), message));
+  f.append(h('div', { class: 'field' }, h('label', { for: 'requestMessage' }, '메시지 ', h('span', { class: 'muted' }, '(선택)')), message));
   return [h('p', { class: 'card-title' }, '더 일찍 나가야 하나요?'), h('p', { class: 'muted', style: 'margin:4px 0 16px' }, '상대 차주에게 원하는 시각을 보내요.'), f.form];
 }
 
@@ -179,7 +179,7 @@ async function load() {
   const result = await api(`/targets/${encodeURIComponent(targetId)}`);
   if (!result.ok) {
     threadBox.replaceChildren(emptyState('info', '요청 정보를 불러오지 못했습니다', errorText(result),
-      h('a', { class: 'btn secondary sm', href: '/blocks.html' }, '차단 현황으로')));
+      h('a', { class: 'btn secondary sm', href: '/blocks.html' }, '이동 요청 목록으로')));
     summaryBox.replaceChildren();
     actionBox.replaceChildren();
     return;
@@ -212,8 +212,8 @@ async function load() {
 
 initPage();
 if (!targetId) {
-  threadBox.replaceChildren(emptyState('info', '대상이 지정되지 않았습니다', '차단 현황에서 차량을 선택해 주세요.',
-    h('a', { class: 'btn secondary sm', href: '/blocks.html' }, '차단 현황으로')));
+  threadBox.replaceChildren(emptyState('info', '대상이 지정되지 않았습니다', '이동 요청 목록에서 차량을 선택해 주세요.',
+    h('a', { class: 'btn secondary sm', href: '/blocks.html' }, '이동 요청 목록으로')));
 } else {
   load();
   window.addEventListener('new-notification', load);

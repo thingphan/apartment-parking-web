@@ -22,7 +22,7 @@ function blockedCard(target) {
           + (dp.locationMemo ? ` · ${dp.locationMemo}` : '')))),
     h('div', { class: 'actions end', style: 'margin-top:16px' },
       h('a', { class: `btn ${latest?.status === 'PROPOSED' || !open ? '' : 'secondary'}`, href: `/move-request.html?targetId=${target.id}` },
-        cta, icon('arrowRight', 18)))));
+        cta))));
 }
 
 async function loadBlocked() {
@@ -50,6 +50,26 @@ async function loadNotices() {
     : emptyState('bell', unreadOnly ? '읽지 않은 알림이 없습니다' : '받은 알림이 없습니다')));
 }
 
+async function loadIncomingRequests() {
+  const box = $('#incoming');
+  const result = await api('/double-parkings/mine');
+  if (!result.ok) {
+    box.replaceChildren(emptyState('info', '이동 요청을 불러오지 못했어요', errorText(result)));
+    return;
+  }
+  const targets = result.data.filter((item) => item.status === 'ACTIVE')
+    .flatMap((item) => item.targets.filter((target) => target.moveRequests.length > 0));
+  box.replaceChildren(h('div', { class: 'list' }, targets.length ? targets.map((target) => {
+    const latest = target.moveRequests[0];
+    return h('a', { class: 'list-row', href: `/move-request.html?targetId=${target.id}` },
+      h('span', { class: 'row-icon primary' }, icon('message', 21)),
+      h('div', { class: 'grow' },
+        h('div', { class: 'title' }, plate(target.blockedVehicle.plate), requestBadge(latest.status)),
+        h('div', { class: 'sub' }, `${fmtWhen(latest.desiredAt)}까지 이동 요청`)),
+      icon('chevronRight', 18));
+  }) : emptyState('message', '받은 이동 요청이 없어요', '내가 이중주차한 차량의 이동 요청을 여기에서 확인해요.')));
+}
+
 $('#filter').addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button) return;
@@ -73,9 +93,11 @@ blockedBox.replaceChildren(skeletonList(1));
 noticeBox.replaceChildren(skeletonList(3));
 initPage();
 loadBlocked();
+loadIncomingRequests();
 loadNotices();
 // 새 알림이 오면 새로고침 없이 갱신
 window.addEventListener('new-notification', () => {
   loadBlocked();
+  loadIncomingRequests();
   loadNotices();
 });

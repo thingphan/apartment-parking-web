@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#ffffff" />
-  <title>이중주차 · 단지주차</title>
+  <title>이중주차 · 차곡차곡</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="/fonts/Pretendard-Regular.subset.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/Pretendard-SemiBold.subset.woff2" as="font" type="font/woff2" crossorigin />
@@ -17,8 +17,9 @@
     <div class="page-head">
       <div>
         <h1>이중주차</h1>
-        <p class="lead">막고 있는 차량번호를 입력하면 해당 차주에게 바로 알림이 갑니다.</p>
+        <p class="lead">앞을 막은 차량의 차주에게 이동할 시간을 알려 주세요.</p>
       </div>
+      <a class="btn secondary" href="#form">이중주차 알리기</a>
     </div>
     <div class="layout-side">
       <section>
@@ -26,7 +27,7 @@
         <div id="mine"></div>
       </section>
       <aside class="sticky">
-        <form id="form" class="card card-body form" novalidate>
+        <form id="form" class="card card-body form" novalidate aria-labelledby="formTitle">
           <div class="card-head">
             <div>
               <p class="card-title" id="formTitle">이중주차 등록</p>
