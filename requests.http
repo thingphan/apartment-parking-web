@@ -1,0 +1,401 @@
+# 김명관 / 60220889 — 아파트 주차장 관리 웹 평가용 요청
+# npm run reset 직후 01번부터 순서대로 실행 (본문과 경로의 id는 시드 데이터 기준)
+# 시드 계정 비밀번호는 모두 pass1234
+#   admin@test.com(관리사무소) · a@test.com · b@test.com · c@test.com(1단지) · d@test.com(2단지)
+# {{$datetime iso8601 N h}}는 REST Client가 "지금 + N시간"으로 바꿔 보냄
+# 시드의 진행 중 이중주차는 reset 시각 + 10시간이 이동 예정이므로 reset 후 곧바로 실행
+
+@baseUrl = http://localhost:3000
+
+# ══ 필수 시나리오 — 주요 데이터: 방문차량 등록 ══
+
+### 01. 회원가입(시드에 없는 새 사용자) → 201
+POST {{baseUrl}}/auth/signup
+Content-Type: application/json
+
+{ "email": "new@test.com", "password": "pass1234", "name": "정하늘", "complexId": 1 }
+
+### 02. 사용자 A 로그인 → 200
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "a@test.com", "password": "pass1234" }
+
+### 03. 방문차량 등록 → 201
+# id 5 · zoneGuide: 이용 가능 B1 A구역, 지상 방문자 구역 / 통제 제한 B2 A구역, B2 B구역
+POST {{baseUrl}}/visitors
+Content-Type: application/json
+
+{ "plate": "50러1234", "startAt": "2026-12-20T09:00:00+09:00",
+  "endAt": "2026-12-20T18:00:00+09:00", "memo": "이삿짐 차량" }
+
+### 04. 필수 값(차량번호)이 빠진 방문차량 등록 → 400
+POST {{baseUrl}}/visitors
+Content-Type: application/json
+
+{ "startAt": "2026-12-20T09:00:00+09:00", "endAt": "2026-12-20T18:00:00+09:00" }
+
+### 05. 내 방문차량 목록 조회 → 200
+# 3건 (방문 시작 시각 순: id 1, 5, 2)
+GET {{baseUrl}}/visitors
+
+### 06. 방문 날짜로 검색 → 200
+# 2건 (id 1, 5)
+GET {{baseUrl}}/visitors?date=2026-12-20
+
+### 07. 방문차량 상세 조회 → 200
+# zoneGuide 포함
+GET {{baseUrl}}/visitors/5
+
+### 08. 없는 id로 상세 조회 → 404
+GET {{baseUrl}}/visitors/9999
+
+### 09. 사용자 A의 방문차량 수정 → 200
+PATCH {{baseUrl}}/visitors/5
+Content-Type: application/json
+
+{ "endAt": "2026-12-20T20:00:00+09:00", "memo": "이삿짐 차량 (오후 8시까지)" }
+
+### 10. 사용자 B 로그인 → 200
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "b@test.com", "password": "pass1234" }
+
+### 11. 사용자 B가 사용자 A의 방문차량 수정 → 403
+PATCH {{baseUrl}}/visitors/5
+Content-Type: application/json
+
+{ "memo": "B가 수정 시도" }
+
+### 12. 사용자 A 다시 로그인 → 200
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "a@test.com", "password": "pass1234" }
+
+### 13. 사용자 A의 방문차량 삭제 → 204
+DELETE {{baseUrl}}/visitors/5
+
+### 14. 로그아웃 → 200
+POST {{baseUrl}}/auth/logout
+
+### 15. 로그아웃 상태에서 방문차량 등록 → 401
+POST {{baseUrl}}/visitors
+Content-Type: application/json
+
+{ "plate": "50러1234", "startAt": "2026-12-20T09:00:00+09:00",
+  "endAt": "2026-12-20T18:00:00+09:00", "memo": "이삿짐 차량" }
+
+# ══ 고유 기능 1 — 차량번호를 이용한 이중주차 알림 자동 생성 ══
+
+### 16. 사용자 B 로그인 → 200
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "b@test.com", "password": "pass1234" }
+
+### 17. 내 주민 차량 목록 → 200
+# 1대 (id 3, 56다7890)
+GET {{baseUrl}}/vehicles
+
+### 18. 주민 차량 등록(공백은 제거해서 저장) → 201
+# id 7 · plate "77아7777"
+POST {{baseUrl}}/vehicles
+Content-Type: application/json
+
+{ "plate": "77아 7777" }
+
+### 19. 형식이 틀린 차량번호 등록 → 400
+POST {{baseUrl}}/vehicles
+Content-Type: application/json
+
+{ "plate": "1234" }
+
+### 20. 같은 단지에 이미 등록된 차량번호 → 409
+POST {{baseUrl}}/vehicles
+Content-Type: application/json
+
+{ "plate": "12가3456" }
+
+### 21. 다른 단지 차량번호가 섞인 이중주차 등록 → 404
+# 90마5678은 2단지 차량 · unmatchedPlates ["90마5678"] · 아무것도 저장하지 않음
+POST {{baseUrl}}/double-parkings
+Content-Type: application/json
+
+{ "vehicleId": 3, "blockedPlates": ["12가3456", "90마5678"],
+  "expectedMoveAt": "{{$datetime iso8601 10 h}}" }
+
+### 22. 남의 차량으로 이중주차 등록 → 403
+POST {{baseUrl}}/double-parkings
+Content-Type: application/json
+
+{ "vehicleId": 1, "blockedPlates": ["22사3333"],
+  "expectedMoveAt": "{{$datetime iso8601 10 h}}" }
+
+### 23. 지난 시각을 이동 예정 시각으로 입력 → 400
+POST {{baseUrl}}/double-parkings
+Content-Type: application/json
+
+{ "vehicleId": 3, "blockedPlates": ["12가3456"],
+  "expectedMoveAt": "2020-01-01T08:00:00+09:00" }
+
+### 24. 본인 차량을 막힌 차량으로 입력 → 400
+POST {{baseUrl}}/double-parkings
+Content-Type: application/json
+
+{ "vehicleId": 3, "blockedPlates": ["77아7777"],
+  "expectedMoveAt": "{{$datetime iso8601 10 h}}" }
+
+### 25. 이중주차 등록(2대 차단, 소유주에게 알림 생성) → 201
+# 이중주차 id 2 · 대상 id 2(A의 12가3456), 3(C의 22사3333) · 알림 id 2(A), 3(C)
+POST {{baseUrl}}/double-parkings
+Content-Type: application/json
+
+{ "vehicleId": 3, "blockedPlates": ["12가3456", "22사 3333"],
+  "expectedMoveAt": "{{$datetime iso8601 10 h}}", "locationMemo": "B1 A구역 출입구 쪽" }
+
+### 26. 이동 완료 전에 같은 차량으로 다시 등록 → 409
+POST {{baseUrl}}/double-parkings
+Content-Type: application/json
+
+{ "vehicleId": 3, "blockedPlates": ["12가3456", "22사3333"],
+  "expectedMoveAt": "{{$datetime iso8601 10 h}}" }
+
+### 27. 이동 예정 시각 수정(막힌 차주에게 변경 알림) → 200
+# 알림 id 4(A), 5(C)
+PATCH {{baseUrl}}/double-parkings/2
+Content-Type: application/json
+
+{ "expectedMoveAt": "{{$datetime iso8601 8 h}}", "locationMemo": "B1 A구역 3번 기둥 앞" }
+
+### 28. 내가 이중주차한 목록 → 200
+# 1건 (id 2, 대상 2대)
+GET {{baseUrl}}/double-parkings/mine
+
+### 29. 사용자 A 로그인 → 200
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "a@test.com", "password": "pass1234" }
+
+### 30. A의 읽지 않은 알림 조회 → 200
+# 3건 (id 4, 2, 1)
+GET {{baseUrl}}/notifications?unread=true
+
+### 31. 알림 읽음 처리 → 200
+PATCH {{baseUrl}}/notifications/2/read
+
+### 32. 다른 사용자(C)의 알림 읽음 처리 → 403
+PATCH {{baseUrl}}/notifications/3/read
+
+### 33. 내 차량 차단 현황 → 200
+# 2건 (대상 id 2 ← 56다7890, 대상 id 1 ← 78라1234)
+GET {{baseUrl}}/double-parkings/blocked
+
+### 34. 막힌 차주의 이중주차 상세 조회 → 200
+GET {{baseUrl}}/double-parkings/2
+
+# ══ 고유 기능 2 — 이동 희망 시각 제안과 비대면 응답 ══
+
+### 35. A가 이중주차 차주에게 이동 요청 → 201
+# 요청 id 1 · 알림 id 6(B)
+POST {{baseUrl}}/targets/2/move-requests
+Content-Type: application/json
+
+{ "desiredAt": "{{$datetime iso8601 2 h}}", "message": "아침 7시에 출근해야 해요" }
+
+### 36. 안내된 이동 예정 시각보다 늦은 희망 시각 → 400
+# 대상 1의 이동 예정은 reset + 10시간
+POST {{baseUrl}}/targets/1/move-requests
+Content-Type: application/json
+
+{ "desiredAt": "{{$datetime iso8601 20 h}}" }
+
+### 37. 처리 중인 요청이 있는데 다시 요청 → 409
+POST {{baseUrl}}/targets/2/move-requests
+Content-Type: application/json
+
+{ "desiredAt": "{{$datetime iso8601 3 h}}" }
+
+### 38. 사용자 B 로그인 → 200
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "b@test.com", "password": "pass1234" }
+
+### 39. 막힌 차주가 아닌 사용자의 이동 요청 → 403
+POST {{baseUrl}}/targets/2/move-requests
+Content-Type: application/json
+
+{ "desiredAt": "{{$datetime iso8601 1 h}}" }
+
+### 40. 이중주차 차주가 다른 시각 제안 → 200
+# PROPOSED · 알림 id 7(A)
+POST {{baseUrl}}/move-requests/1/propose
+Content-Type: application/json
+
+{ "proposedAt": "{{$datetime iso8601 4 h}}" }
+
+### 41. 이미 응답한 요청에 다시 제안 → 409
+POST {{baseUrl}}/move-requests/1/propose
+Content-Type: application/json
+
+{ "proposedAt": "{{$datetime iso8601 4 h}}" }
+
+### 42. 사용자 A 로그인 → 200
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "a@test.com", "password": "pass1234" }
+
+### 43. 막힌 차주가 제안 시각에 동의(이동 예정 시각 변경) → 200
+# AGREED · expectedMoveAt = 제안 시각 · 알림 id 8(B), 9(C)
+POST {{baseUrl}}/move-requests/1/agree
+
+### 44. 이미 동의한 요청에 다시 동의 → 409
+POST {{baseUrl}}/move-requests/1/agree
+
+### 45. A가 다른 이중주차(78라1234)에 이동 요청 → 201
+# 요청 id 2 · 알림 id 10(C)
+POST {{baseUrl}}/targets/1/move-requests
+Content-Type: application/json
+
+{ "desiredAt": "{{$datetime iso8601 3 h}}", "message": "병원 예약이 있어요" }
+
+### 46. 사용자 C 로그인 → 200
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "c@test.com", "password": "pass1234" }
+
+### 47. 이중주차 차주가 요청 수락(이동 예정 시각 변경) → 200
+# ACCEPTED · 알림 id 11(A)
+POST {{baseUrl}}/move-requests/2/accept
+
+### 48. 남의 이중주차를 이동 완료 처리 → 403
+POST {{baseUrl}}/double-parkings/2/complete
+
+### 49. 이동 완료(차단 상태와 관련 요청 종료) → 200
+# COMPLETED · 알림 id 12(A)
+POST {{baseUrl}}/double-parkings/1/complete
+
+### 50. 이미 완료한 이중주차를 다시 완료 → 409
+POST {{baseUrl}}/double-parkings/1/complete
+
+### 51. 이동 완료된 이중주차 수정 → 409
+PATCH {{baseUrl}}/double-parkings/1
+Content-Type: application/json
+
+{ "locationMemo": "수정 시도" }
+
+# ══ 고유 기능 3 — 방문차량 등록과 구역 안내 (사용자 C) ══
+
+### 52. 방문 시간의 이용 가능 구역 조회(KST 09~18시) → 200
+# available 2곳(B1 A구역, 지상 방문자 구역) · restricted 2곳(B2 A구역 바닥 물청소, B2 B구역 주차선 도색)
+GET {{baseUrl}}/zones/guide?startAt=2026-12-20T00:00:00Z&endAt=2026-12-20T09:00:00Z
+
+### 53. 종료 시각이 시작 시각보다 빠른 구역 조회 → 400
+GET {{baseUrl}}/zones/guide?startAt=2026-12-20T09:00:00Z&endAt=2026-12-20T00:00:00Z
+
+### 54. 방문차량 등록과 구역 안내(KST 13~15시) → 201
+# id 6 · available 3곳(B1 A구역, B2 B구역, 지상 방문자 구역) · restricted 1곳(B2 A구역)
+POST {{baseUrl}}/visitors
+Content-Type: application/json
+
+{ "plate": "33어4444", "startAt": "2026-12-20T13:00:00+09:00",
+  "endAt": "2026-12-20T15:00:00+09:00", "memo": "가족 방문" }
+
+### 55. 같은 차량의 방문 기간이 겹치는 등록 → 409
+# 23하4567은 시드의 방문차량 1번(09~18시)과 겹침
+POST {{baseUrl}}/visitors
+Content-Type: application/json
+
+{ "plate": "23하4567", "startAt": "2026-12-20T12:00:00+09:00",
+  "endAt": "2026-12-20T13:00:00+09:00" }
+
+### 56. 방문 기간이 7일을 넘는 등록 → 400
+POST {{baseUrl}}/visitors
+Content-Type: application/json
+
+{ "plate": "44어5555", "startAt": "2026-12-20T09:00:00+09:00",
+  "endAt": "2026-12-28T09:00:00+09:00" }
+
+### 57. 입주민의 구역 통제 등록 → 403
+POST {{baseUrl}}/zones/5/closures
+Content-Type: application/json
+
+{ "startAt": "2026-12-20T08:00:00+09:00", "endAt": "2026-12-20T12:00:00+09:00",
+  "reason": "제설 작업" }
+
+### 58. 관리사무소 로그인 → 200
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "admin@test.com", "password": "pass1234" }
+
+### 59. 관리사무소의 구역 통제 등록 → 201
+# 통제 id 4
+POST {{baseUrl}}/zones/5/closures
+Content-Type: application/json
+
+{ "startAt": "2026-12-20T08:00:00+09:00", "endAt": "2026-12-20T12:00:00+09:00",
+  "reason": "제설 작업" }
+
+### 60. 같은 구역에 시간이 겹치는 통제 등록 → 409
+POST {{baseUrl}}/zones/5/closures
+Content-Type: application/json
+
+{ "startAt": "2026-12-20T10:00:00+09:00", "endAt": "2026-12-20T11:00:00+09:00",
+  "reason": "겹치는 일정" }
+
+### 61. 새 통제가 반영된 구역 안내 → 200
+# available 1곳(B1 A구역) · restricted 3곳
+GET {{baseUrl}}/zones/guide?startAt=2026-12-20T00:00:00Z&endAt=2026-12-20T09:00:00Z
+
+### 62. 관리사무소의 방문 날짜 검색(같은 단지 전체) → 200
+# 3건 (id 1, 3, 6) — 2단지의 4번은 제외
+GET {{baseUrl}}/visitors?date=2026-12-20
+
+### 63. 관리사무소의 차량번호 검색 → 200
+# 1건 (id 1, 23하4567)
+GET {{baseUrl}}/visitors?plate=4567
+
+# ══ 고유 기능 4 — 단지 전체 주차 여유 안내 ══
+
+### 64. 주차장 지도용 구역 목록 → 200
+# 5곳 · B1 B구역은 closedNow true
+GET {{baseUrl}}/zones
+
+### 65. 추정 여유 면수 조회 → 200
+# totalSpaces 108 · estimatedVehicles 87 (80 + 12 - 5) · availableSpaces 21
+GET {{baseUrl}}/parking/availability
+
+### 66. 관리사무소의 모의 입차 기록 → 201
+# estimatedVehicles 88 · availableSpaces 20
+POST {{baseUrl}}/parking/logs
+Content-Type: application/json
+
+{ "type": "IN" }
+
+### 67. 잘못된 입·출차 구분 → 400
+POST {{baseUrl}}/parking/logs
+Content-Type: application/json
+
+{ "type": "PARK" }
+
+### 68. 사용자 A 로그인 → 200
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "a@test.com", "password": "pass1234" }
+
+### 69. 입주민의 입·출차 기록 → 403
+POST {{baseUrl}}/parking/logs
+Content-Type: application/json
+
+{ "type": "OUT" }
+
+### 70. 입차 반영 후 입주민의 여유 면수 조회 → 200
+# availableSpaces 20
+GET {{baseUrl}}/parking/availability
