@@ -9,7 +9,7 @@ function availabilityView(a) {
   const used = a.totalSpaces ? Math.min(100, Math.round((a.estimatedVehicles / a.totalSpaces) * 100)) : 0;
   const level = used >= 95 ? 'full' : used >= 80 ? 'high' : '';
   const nodes = [
-    h('p', { class: 'stat-label' }, '지금 주차할 수 있는 자리 (추정)'),
+    h('p', { class: 'stat-label' }, '주차 여유 (추정)'),
     h('div', { class: 'stat-number' }, String(a.availableSpaces), h('small', {}, `면 / ${a.totalSpaces}면`)),
     h('div', { class: `meter ${level}` }, h('i', { style: `width:${used}%` })),
     h('div', { class: 'meter-legend' }, h('span', {}, `사용률 ${used}%`), h('span', {}, `${fmtTime(a.calculatedAt)} 기준`)),

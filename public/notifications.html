@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- 김명관 / 60220889 — 차단 현황 화면 -->
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>알림 · 차곡차곡</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/fonts/Pretendard-Regular.subset.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/Pretendard-SemiBold.subset.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header id="appHeader" class="app-header"></header>
+  <main class="page narrow">
+    <div class="page-head"><div><h1>알림</h1></div><button type="button" class="btn secondary" id="readAll">모두 읽음</button></div>
+    <div class="toolbar"><div class="segmented" id="filter"><button type="button" class="active" data-unread="false" aria-pressed="true">전체</button><button type="button" data-unread="true" aria-pressed="false">안 읽음</button></div></div>
+    <div id="noticeList" aria-live="polite"></div>
+  </main>
+  <script src="/js/common.js"></script><script src="/js/notifications.js"></script>
+</body>
+</html>

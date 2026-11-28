@@ -17,13 +17,14 @@
     <div class="page-head">
       <div>
         <h1>이중주차</h1>
-        <p class="lead">앞을 막은 차량의 차주에게 이동할 시간을 알려 주세요.</p>
+        <p class="lead">막은 차량의 차주에게 이동 예정 시각을 알려요.</p>
       </div>
-      <a class="btn secondary" href="#form">이중주차 알리기</a>
+      <a class="btn secondary mobile-register" href="#form">이중주차 알리기</a>
     </div>
-    <div class="layout-side">
+    <nav class="page-tabs" aria-label="이중주차 상황"><a href="/blocks.html">내 차가 막혔어요</a><a href="/double-parking.html" class="active" aria-current="page">내가 막았어요</a></nav>
+    <div class="layout-side parking-layout form-first" id="parkingLayout">
       <section>
-        <div class="section-head"><h2>내 이중주차</h2></div>
+        <div class="section-head"><h2>내가 한 이중주차</h2></div>
         <div id="mine"></div>
       </section>
       <aside class="sticky">
@@ -31,7 +32,7 @@
           <div class="card-head">
             <div>
               <p class="card-title" id="formTitle">이중주차 등록</p>
-              <p class="muted" id="formLead">이동할 시각을 함께 알려 주세요.</p>
+              <p class="muted" id="formLead" hidden></p>
             </div>
             <button type="button" class="btn ghost sm" id="cancelEdit" hidden>취소</button>
           </div>
@@ -50,7 +51,7 @@
             <label for="expectedMoveAt">이동 예정 시각</label>
             <input id="expectedMoveAt" name="expectedMoveAt" class="input" type="datetime-local" required />
             <div id="timeChips"></div>
-            <span class="hint">지금부터 24시간 이내로 정할 수 있어요.</span>
+            <span class="hint">현재부터 24시간 이내</span>
           </div>
           <div class="field">
             <label for="locationMemo">주차 위치 <span class="muted">(선택)</span></label>

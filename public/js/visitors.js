@@ -28,7 +28,7 @@ async function load() {
   if (result.data.length === 0) {
     list.replaceChildren(h('div', { class: 'list' }, query
       ? emptyState('search', '검색 결과가 없습니다', '날짜나 차량번호를 바꿔 다시 찾아보세요.')
-      : emptyState('visitor', '등록한 방문차량이 없습니다', '방문 예정인 차량을 미리 등록하면 주차 구역도 안내해 드려요.',
+      : emptyState('visitor', '등록한 방문차량이 없습니다', null,
         h('a', { class: 'btn soft sm', href: '/visitor-form.html' }, '방문차량 등록'))));
     return;
   }

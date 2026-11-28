@@ -28,7 +28,7 @@ async function load() {
   $('#count').textContent = result.data.length || '';
   if (result.data.length === 0) {
     list.replaceChildren(h('div', { class: 'list' },
-      emptyState('car', '등록한 차량이 없습니다', '차량을 등록해야 이중주차 알림을 받을 수 있어요.')));
+      emptyState('car', '등록한 차량이 없습니다')));
     return;
   }
   list.replaceChildren(h('div', { class: 'list' }, result.data.map((vehicle) => {

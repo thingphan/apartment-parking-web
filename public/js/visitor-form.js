@@ -7,7 +7,7 @@ const { startAt, endAt } = form.elements;
 let previewSequence = 0;
 
 function guidePlaceholder() {
-  guideBox.replaceChildren(emptyState('calendar', '방문 시간을 입력해 주세요', '시간대에 맞는 주차 구역과 통제 일정을 보여 드려요.'));
+  guideBox.replaceChildren(emptyState('calendar', '방문 시간을 입력해 주세요'));
 }
 
 // 방문 시간이 바뀔 때마다 이용 가능한 구역을 미리 보여 줌

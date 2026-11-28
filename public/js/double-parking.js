@@ -40,7 +40,7 @@ function resetForm() {
   $('#createFields').hidden = false;
   $('#cancelEdit').hidden = true;
   $('#formTitle').textContent = '이중주차 등록';
-  $('#formLead').textContent = '이동할 시각을 함께 알려 주세요.';
+  $('#formLead').hidden = true;
   submit.textContent = '등록하고 알림 보내기';
   $('#timeChips .chip.active')?.classList.remove('active');
 }
@@ -52,7 +52,8 @@ function startEdit(item) {
   $('#createFields').hidden = true;
   $('#cancelEdit').hidden = false;
   $('#formTitle').textContent = `${item.vehicle.plate} 이중주차 수정`;
-  $('#formLead').textContent = '시각을 바꾸면 막힌 차주에게 다시 알림이 갑니다.';
+  $('#formLead').textContent = '이동 시각을 바꾸면 막힌 차주에게 다시 알립니다.';
+  $('#formLead').hidden = false;
   submit.textContent = '수정 저장';
   form.elements.expectedMoveAt.value = isoToLocalInput(item.expectedMoveAt);
   form.elements.locationMemo.value = item.locationMemo ?? '';
@@ -87,7 +88,7 @@ function targetRow(target) {
     h('div', { class: 'title' }, plate(target.blockedVehicle.plate, 'sm'),
       h('span', { class: 'muted' }, target.blockedVehicle.owner.name)),
     needsAnswer ? h('div', { class: 'sub' }, `${fmtWhen(latest.desiredAt)}까지 이동 요청을 받았어요`) : null),
-  latest ? requestBadge(latest.status) : h('span', { class: 'muted' }, '요청 없음'),
+  latest ? requestBadge(latest.status, 'PARKER') : h('span', { class: 'muted' }, '요청 없음'),
   latest ? h('span', { class: 'chev' }, icon('chevronRight', 18)) : null);
   return row;
 }
@@ -100,12 +101,13 @@ function activeCard(item) {
   return h('article', { class: 'card' }, h('div', { class: 'card-body' },
     h('div', { class: 'card-head' },
       h('div', { class: 'title', style: 'display:flex;gap:10px;align-items:center' }, plate(item.vehicle.plate, 'lg')),
-      pending ? badge(`응답 필요 ${pending}`, 'warning', true) : badge('진행 중', 'primary', true)),
+      pending ? badge(`응답 필요 ${pending}`, 'warning', true) : isOverdue(item) ? badge('예정 시각 지남', 'danger') : badge('진행 중', 'primary', true)),
     h('div', { class: 'meta', style: 'margin-top:14px' },
       h('span', {}, icon('clock', 16), `${fmtWhen(item.expectedMoveAt)} 이동 예정 · ${fmtUntil(item.expectedMoveAt)}`),
       item.locationMemo ? h('span', {}, icon('pin', 16), item.locationMemo) : null),
     h('p', { class: 'field-label', style: 'margin:18px 0 8px' }, `막고 있는 차량 ${item.targets.length}대`),
     h('div', { class: 'list', style: 'box-shadow:none' }, item.targets.map(targetRow)),
+    isOverdue(item) ? h('p', { class: 'overdue-note' }, '이동 예정 시각이 지났어요. 차량을 옮겼다면 이동 완료를 눌러 주세요. 아직이라면 예정 시각을 수정해 주세요.') : null,
     h('div', { class: 'actions end', style: 'margin-top:16px' }, edit, done)));
 }
 
@@ -126,11 +128,11 @@ async function loadMine() {
     return;
   }
   const active = result.data.filter((d) => d.status === 'ACTIVE');
+  $('#parkingLayout').classList.toggle('form-first', active.length === 0);
   const done = result.data.filter((d) => d.status !== 'ACTIVE').slice(0, 5);
   const nodes = active.length
     ? active.map(activeCard)
-    : [h('div', { class: 'list' }, emptyState('layers', '진행 중인 이중주차가 없습니다',
-      '부득이하게 이중주차했다면 등록해 주세요. 막힌 차주에게 이동 시각을 바로 알려 드려요.'))];
+    : [h('div', { class: 'list' }, emptyState('layers', '진행 중인 이중주차가 없습니다'))];
   if (done.length) {
     nodes.push(h('div', { class: 'section-head', style: 'margin-top:28px' }, h('h2', {}, '지난 기록')),
       h('div', { class: 'list' }, done.map(historyRow)));
@@ -233,3 +235,4 @@ initPage();
 loadVehicles();
 loadMine();
 window.addEventListener('new-notification', loadMine);
+window.addEventListener('parking-time-tick', loadMine);

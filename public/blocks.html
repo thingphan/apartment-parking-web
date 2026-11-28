@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#ffffff" />
-  <title>이동 요청 · 차곡차곡</title>
+  <title>이중주차 · 차곡차곡</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="/fonts/Pretendard-Regular.subset.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/Pretendard-SemiBold.subset.woff2" as="font" type="font/woff2" crossorigin />
@@ -14,34 +14,11 @@
 <body>
   <header id="appHeader" class="app-header"></header>
   <main class="page narrow">
-    <div class="page-head">
-      <div>
-        <h1>이동 요청</h1>
-        <p class="lead">내 차 앞의 차량을 확인하고, 이웃과 이동 시간을 맞춰요.</p>
-      </div>
-      <a class="btn secondary" href="/double-parking.html">내 이중주차 관리</a>
-    </div>
+    <div class="page-head"><div><h1>이중주차</h1></div><a class="btn" href="/double-parking.html#form">이중주차 알리기</a></div>
+    <nav class="page-tabs" aria-label="이중주차 상황"><a href="/blocks.html" class="active" aria-current="page">내 차가 막혔어요</a><a href="/double-parking.html">내가 막았어요</a></nav>
     <div class="section-head"><h2>내 차를 막은 차량</h2></div>
-    <div id="blocked"></div>
-    <section class="section" id="incomingSection">
-      <div class="section-head"><h2>내게 온 이동 요청</h2><a class="text-link" href="/double-parking.html">이중주차 관리<i data-icon="chevronRight" data-size="16"></i></a></div>
-      <div id="incoming"><div class="skeleton" style="height:80px"></div></div>
-    </section>
-    <section class="section" id="notices">
-      <div class="section-head">
-        <h2>알림</h2>
-        <div class="actions">
-          <div class="segmented" id="filter">
-            <button type="button" class="active" data-unread="false">전체</button>
-            <button type="button" data-unread="true">안 읽음</button>
-          </div>
-          <button type="button" class="btn ghost sm" id="readAll">모두 읽음</button>
-        </div>
-      </div>
-      <div id="noticeList"></div>
-    </section>
+    <div id="blocked" aria-live="polite"></div>
   </main>
-  <script src="/js/common.js"></script>
-  <script src="/js/blocks.js"></script>
+  <script src="/js/common.js"></script><script src="/js/blocks.js"></script>
 </body>
 </html>

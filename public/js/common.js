@@ -12,6 +12,7 @@ const REQUEST_STATUS = {
   AGREED: ['합의됨', 'success'],
   DECLINED: ['제안 거절', ''],
   CLOSED: ['종료', ''],
+  CANCELLED: ['요청 취소', ''],
 };
 const ZONE_TYPE = {
   ALL: ['전체 이용', ''],
@@ -27,6 +28,8 @@ const NOTICE_STYLE = {
   PROPOSAL_AGREED: ['check', 'success'],
   PROPOSAL_DECLINED: ['x', 'danger'],
   MOVED: ['car', 'success'],
+  REQUEST_CANCELLED: ['x', ''],
+  MOVE_REMINDER: ['bell', 'warning'],
 };
 
 // ── 아이콘 (24×24, 선 아이콘) ─────────────────────────
@@ -78,9 +81,40 @@ function badge(text, tone = '', withDot = false) {
   return h('span', { class: `badge ${tone}`.trim() }, withDot ? h('i', { class: 'dot' }) : null, text);
 }
 
-function requestBadge(status) {
-  const [text, tone] = REQUEST_STATUS[status] ?? [status, ''];
+function requestBadge(status, viewerRole = 'BLOCKED_OWNER') {
+  let [text, tone] = REQUEST_STATUS[status] ?? [status, ''];
+  if (status === 'PENDING' && viewerRole === 'PARKER') text = '응답 필요';
+  if (status === 'PROPOSED') text = viewerRole === 'PARKER' ? '동의 대기' : '제안 확인';
   return badge(text, tone, status === 'PENDING' || status === 'PROPOSED');
+}
+
+function isOverdue(parking) {
+  return parking.status === 'ACTIVE' && new Date(parking.expectedMoveAt).getTime() <= Date.now();
+}
+
+const reminderCooldowns = new Map();
+function reminderButton(targetId) {
+  const until = reminderCooldowns.get(targetId) ?? 0;
+  const cooling = until > Date.now();
+  const button = h('button', { type: 'button', class: 'btn secondary', disabled: cooling },
+    cooling ? '잠시 후 다시 알림' : '다시 알림 보내기');
+  const resetAfter = (time) => setTimeout(() => {
+    button.disabled = false;
+    button.textContent = '다시 알림 보내기';
+  }, Math.max(0, time - Date.now()));
+  if (cooling) resetAfter(until);
+  button.addEventListener('click', async () => {
+    const result = await withLoading(button, () => api(`/targets/${targetId}/remind`, { method: 'POST' }));
+    if (result.data?.retryAt) {
+      reminderCooldowns.set(targetId, new Date(result.data.retryAt).getTime());
+      button.disabled = true;
+      button.textContent = '잠시 후 다시 알림';
+      resetAfter(new Date(result.data.retryAt).getTime());
+    }
+    if (!result.ok) { toastError(result); return; }
+    toast('차주에게 다시 알림을 보냈어요.');
+  });
+  return button;
 }
 
 function zoneTypeBadge(type) {
@@ -296,12 +330,10 @@ function navItems(user) {
   const items = [
     ['/home.html', '홈', 'home'],
     ['/map.html', '주차장', 'parking'],
-    ['/blocks.html', '이동 요청', 'message'],
     ['/double-parking.html', '이중주차', 'layers'],
     [user.role === 'ADMIN' ? '/admin-visitors.html' : '/visitors.html', '방문차량', 'visitor'],
     ['/vehicles.html', '내 차량', 'car'],
   ];
-  if (user.role === 'ADMIN') items.push(['/admin-closures.html', '구역 통제', 'cone']);
   return items;
 }
 
@@ -309,7 +341,9 @@ function navItems(user) {
 const ACTIVE_ALIAS = {
   '/visitor-detail.html': '/visitors.html',
   '/visitor-form.html': '/visitors.html',
-  '/move-request.html': '/blocks.html',
+  '/blocks.html': '/double-parking.html',
+  '/move-request.html': '/double-parking.html',
+  '/admin-double-parking.html': '/double-parking.html',
   '/': '/home.html',
   '/index.html': '/home.html',
 };
@@ -339,14 +373,12 @@ function renderHeader(user) {
   header.className = 'app-header';
 
   const nav = h('nav', { class: 'main-nav', 'aria-label': '주요 메뉴' });
-  navItems(user).forEach(([href, text], index, all) => {
-    if (user.role === 'ADMIN' && index === all.length - 1) nav.append(h('span', { class: 'divider' }));
+  navItems(user).forEach(([href, text]) => {
     nav.append(h('a', { href, class: isActive(href) ? 'active' : '', 'aria-current': isActive(href) ? 'page' : null }, text));
   });
 
-  const bell = h('button', {
-    type: 'button', class: 'icon-btn', 'aria-label': '알림', 'data-popover': 'notice',
-    onclick: () => (openPopover?.dataset.kind === 'notice' ? closePopover() : showNoticePopover()),
+  const bell = h('a', {
+    href: '/notifications.html', class: 'icon-btn', 'aria-label': '알림 목록',
   }, icon('bell', 22), h('span', { id: 'noticeBadge', class: 'dot-badge', hidden: true }));
 
   const avatar = h('button', {
@@ -357,7 +389,7 @@ function renderHeader(user) {
   header.replaceChildren(h('div', { class: 'header-inner' },
     h('a', { class: 'brand', href: '/home.html' },
       h('img', { class: 'brand-symbol', src: '/brand-mark.svg', alt: '', width: 32, height: 32 }),
-      h('span', {}, h('span', { class: 'brand-name' }, BRAND), h('small', {}, user.complexName))),
+      h('span', { class: 'brand-name' }, BRAND)),
     nav,
     h('div', { class: 'header-actions' }, bell, avatar)));
 
@@ -367,17 +399,15 @@ function renderHeader(user) {
     tabBar = h('nav', { id: 'tabBar', class: 'tab-bar', 'aria-label': '하단 메뉴' });
     document.body.append(tabBar);
   }
-  const tabs = navItems(user).filter(([href]) => href !== '/double-parking.html' && href !== '/admin-closures.html');
+  const tabs = navItems(user);
   tabBar.replaceChildren(...tabs.map(([href, text, iconName]) => {
-    const active = isActive(href) || (href === '/blocks.html' && location.pathname === '/double-parking.html');
+    const active = isActive(href);
     return h('a', { href, class: active ? 'active' : '', 'aria-current': active ? 'page' : null }, icon(iconName, 23), h('span', {}, text));
   }));
   const main = document.querySelector('main');
   if (main) {
     main.id ||= 'mainContent';
     if (!$('.skip-link')) document.body.prepend(h('a', { class: 'skip-link', href: `#${main.id}` }, '본문으로 바로가기'));
-    if (!$('.app-footer')) main.after(h('footer', { class: 'app-footer' },
-      h('span', { class: 'footer-brand' }, BRAND), h('span', {}, '우리 단지의 편안한 주차 생활')));
   }
 }
 
@@ -389,6 +419,7 @@ function showUserPopover(user) {
       h('span', {}, `${user.email} · ${user.complexName}`)),
   ];
   if (user.role === 'ADMIN') {
+    items.push(h('a', { class: 'menu-item', href: '/admin-double-parking.html' }, icon('layers', 18), '단지 이중주차 현황'));
     items.push(h('a', { class: 'menu-item', href: '/admin-closures.html' }, icon('cone', 18), '구역 통제 관리'));
     items.push(h('a', { class: 'menu-item', href: '/admin-visitors.html' }, icon('shield', 18), '방문차량 조회'));
   }
@@ -439,34 +470,6 @@ async function openNotice(notice) {
       ? '/blocks.html' : '/double-parking.html';
   if (location.pathname + location.search === target) window.dispatchEvent(new Event('new-notification'));
   else location.href = target;
-}
-
-async function showNoticePopover() {
-  closePopover();
-  const list = h('div', { class: 'popover-list' }, skeletonList(3));
-  openPopover = h('div', { class: 'popover', 'data-kind': 'notice' },
-    h('div', { class: 'popover-head' }, h('strong', {}, '알림'),
-      h('button', {
-        type: 'button', class: 'btn ghost sm',
-        onclick: async (event) => {
-          await withLoading(event.currentTarget, () => api('/notifications/read-all', { method: 'PATCH' }));
-          list.querySelectorAll('.unread').forEach((row) => row.classList.remove('unread'));
-          checkNotifications();
-          window.dispatchEvent(new Event('new-notification'));
-        },
-      }, '모두 읽음')),
-    list,
-    h('div', { class: 'popover-foot' }, h('a', { href: '/blocks.html#notices' }, '알림 전체 보기')));
-  document.body.append(openPopover);
-
-  const result = await api('/notifications');
-  if (!result.ok) {
-    list.replaceChildren(emptyState('info', '알림을 불러오지 못했습니다', errorText(result)));
-    return;
-  }
-  list.replaceChildren(...(result.data.length
-    ? result.data.slice(0, 8).map((n) => noticeRow(n, { compact: true }))
-    : [emptyState('bell', '새 알림이 없습니다', '이중주차와 이동 요청 소식이 여기에 표시됩니다.')]));
 }
 
 // ── 알림 배지 · 브라우저 팝업 ─────────────────────────
@@ -540,6 +543,7 @@ async function initPage({ adminOnly = false } = {}) {
   currentUser = user;
   checkNotifications();
   setInterval(checkNotifications, POLL_INTERVAL_MS);
+  setInterval(() => window.dispatchEvent(new Event('parking-time-tick')), 60_000);
   // 다른 탭에서 돌아왔을 때 바로 확인
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNotifications(); });
   return user;
