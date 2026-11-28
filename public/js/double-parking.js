@@ -236,3 +236,15 @@ loadVehicles();
 loadMine();
 window.addEventListener('new-notification', loadMine);
 window.addEventListener('parking-time-tick', loadMine);
+
+// "이중주차 알리기" — 등록 양식으로 이동해 첫 번째 차량번호 칸에 바로 입력 (다른 탭에서 #form으로 온 경우 포함)
+function focusRegisterForm() {
+  if (editing) resetForm();
+  form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  platesBox.querySelector('.plate-field')?.focus({ preventScroll: true });
+}
+$('#toForm').addEventListener('click', (event) => {
+  event.preventDefault();
+  focusRegisterForm();
+});
+if (location.hash === '#form') setTimeout(focusRegisterForm, 0);

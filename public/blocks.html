@@ -13,11 +13,17 @@
 </head>
 <body>
   <header id="appHeader" class="app-header"></header>
-  <main class="page narrow">
-    <div class="page-head"><div><h1>이중주차</h1></div><a class="btn" href="/double-parking.html#form">이중주차 알리기</a></div>
+  <main class="page">
+    <div class="page-head">
+      <div>
+        <h1>이중주차</h1>
+        <p class="lead">내 차 앞을 막은 차량과 이동 요청을 확인해요.</p>
+      </div>
+      <a class="btn" href="/double-parking.html#form">이중주차 알리기</a>
+    </div>
     <nav class="page-tabs" aria-label="이중주차 상황"><a href="/blocks.html" class="active" aria-current="page">내 차가 막혔어요</a><a href="/double-parking.html">내가 막았어요</a></nav>
     <div class="section-head"><h2>내 차를 막은 차량</h2></div>
-    <div id="blocked" aria-live="polite"></div>
+    <div id="blocked" class="blocked-grid" aria-live="polite"></div>
   </main>
   <script src="/js/common.js"></script><script src="/js/blocks.js"></script>
 </body>

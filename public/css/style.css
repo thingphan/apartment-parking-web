@@ -185,7 +185,10 @@ textarea.input { height: auto; min-height: 100px; padding: 12px 14px; resize: ve
 .page-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); margin: -4px 0 28px; }
 .page-tabs a { min-height: 46px; display: flex; align-items: center; padding: 8px 0; border-bottom: 2px solid transparent; color: var(--text-3); font-size: 15px; }
 .page-tabs a.active { border-bottom-color: var(--primary); color: var(--primary); font-weight: 600; }
-.mobile-register { display: none; }
+/* 막힌 차량 카드 — 넓은 화면에서 두 줄 배치 */
+.blocked-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.blocked-grid > .card + .card { margin-top: 0; }
+.blocked-grid > :only-child { grid-column: 1 / -1; }
 .overdue-note { margin-top: 16px; color: var(--danger); font-size: 14px; line-height: 1.65; }
 .dashboard-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding: 22px 0; margin-bottom: 24px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .dashboard-summary span { display: block; font-size: 14px; color: var(--text-2); }
@@ -392,7 +395,7 @@ dialog.modal[open] { animation: pop .12s ease-out; }
   .sticky { position: static; }
   .request-layout > aside { order: -1; }
   .parking-layout.form-first > aside { order: -1; }
-  .mobile-register { display: inline-flex; }
+  .blocked-grid { grid-template-columns: 1fr; }
   .tab-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); height: calc(68px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); background: #fff; border-top: 1px solid var(--line); }
   .tab-bar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; color: var(--text-3); }
   .tab-bar a.active { color: var(--primary); font-weight: 700; }
