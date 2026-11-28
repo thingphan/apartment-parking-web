@@ -12,6 +12,8 @@ for (const line of lines) {
   const matched = /^@(\w+)\s*=\s*(.+)$/.exec(line);
   if (matched) variables[matched[1]] = matched[2].trim();
 }
+// 격리된 검증 서버를 사용할 때만 주소를 재정의.
+if (process.env.BASE_URL) variables.baseUrl = process.env.BASE_URL;
 
 // ### 로 시작하는 줄마다 새 요청
 const blocks = [];

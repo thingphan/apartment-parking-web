@@ -90,7 +90,7 @@ model DoubleParkingTarget {
   @@map("double_parking_targets")
 }
 
-// 이동 요청 — status: 'PENDING' | 'PROPOSED' | 'ACCEPTED' | 'AGREED' | 'DECLINED' | 'CLOSED'
+// 이동 요청 — status: 'PENDING' | 'PROPOSED' | 'ACCEPTED' | 'AGREED' | 'DECLINED' | 'CLOSED' | 'CANCELLED'
 model MoveRequest {
   id            Int                 @id @default(autoincrement())
   targetId      Int                 @map("target_id")

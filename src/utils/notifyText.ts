@@ -38,3 +38,11 @@ export function proposalDeclined(blockedPlate: string): string {
 export function moved(parkerPlate: string): string {
   return `${parkerPlate} 차량이 이동을 완료했습니다. 이제 출차할 수 있습니다.`;
 }
+
+export function requestCancelled(blockedPlate: string): string {
+  return `${blockedPlate} 차주가 이동 요청을 취소했습니다.`;
+}
+
+export function moveReminder(blockedPlate: string): string {
+  return `${blockedPlate} 차주가 다시 알림을 보냈습니다. 이동 예정 시각이 지났어요. 차량 이동 또는 예정 시각을 확인해 주세요.`;
+}

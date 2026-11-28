@@ -9,5 +9,6 @@ router.use(requireLogin);
 
 router.get('/:id', validateId, target.getById);
 router.post('/:id/move-requests', validateId, target.createMoveRequest);
+router.post('/:id/remind', validateId, target.remind);
 
 export default router;

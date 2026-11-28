@@ -14,6 +14,21 @@ import type { DoubleParkingBody, DoubleParkingUpdateBody, IdParams } from '../ty
 const MAX_BLOCKED = 5;
 const MEMO_MAX = 100;
 
+// GET /double-parkings/active — 관리자 자신의 단지에 한정한 현황판.
+export const active: RequestHandler = async (req, res) => {
+  const items = await store.findActiveForComplex(getUser(req.session).complexId);
+  const now = new Date();
+  res.json({
+    calculatedAt: now,
+    summary: {
+      active: items.length,
+      overdue: items.filter((item) => item.expectedMoveAt <= now).length,
+      pending: items.reduce((sum, item) => sum + item.targets.filter((target) => target.moveRequests[0]?.status === 'PENDING').length, 0),
+    },
+    items,
+  });
+};
+
 // ── 보조 함수 ─────────────────────────────────────────
 
 // 이동 예정 시각 규칙 — 통과하면 Date, 위반하면 오류 메시지

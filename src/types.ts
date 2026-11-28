@@ -7,10 +7,11 @@ export type Role = 'RESIDENT' | 'ADMIN';
 export type ZoneType = 'ALL' | 'RESIDENT' | 'VISITOR';
 export type DoubleParkingStatus = 'ACTIVE' | 'COMPLETED';
 export type MoveRequestStatus =
-  'PENDING' | 'PROPOSED' | 'ACCEPTED' | 'AGREED' | 'DECLINED' | 'CLOSED';
+  'PENDING' | 'PROPOSED' | 'ACCEPTED' | 'AGREED' | 'DECLINED' | 'CLOSED' | 'CANCELLED';
 export type NotificationType =
   'DOUBLE_PARKED' | 'TIME_CHANGED' | 'MOVE_REQUESTED' | 'TIME_PROPOSED'
-  | 'REQUEST_ACCEPTED' | 'PROPOSAL_AGREED' | 'PROPOSAL_DECLINED' | 'MOVED';
+  | 'REQUEST_ACCEPTED' | 'PROPOSAL_AGREED' | 'PROPOSAL_DECLINED' | 'MOVED'
+  | 'REQUEST_CANCELLED' | 'MOVE_REMINDER';
 export type LogType = 'IN' | 'OUT';
 
 // 아직 처리가 끝나지 않은 이동 요청 상태 (응답 대기 · 대체 시각 동의 대기)

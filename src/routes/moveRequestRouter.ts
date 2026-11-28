@@ -11,5 +11,6 @@ router.post('/:id/accept', validateId, moveRequest.accept);
 router.post('/:id/propose', validateId, moveRequest.propose);
 router.post('/:id/agree', validateId, moveRequest.agree);
 router.post('/:id/decline', validateId, moveRequest.decline);
+router.post('/:id/cancel', validateId, moveRequest.cancel);
 
 export default router;

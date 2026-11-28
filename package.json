@@ -10,7 +10,8 @@
     "build": "tsc",
     "start": "node --env-file=.env dist/app.js",
     "reset": "prisma migrate reset --force && prisma db seed",
-    "test:http": "node tools/run-requests.mjs"
+    "test:http": "node tools/run-requests.mjs",
+    "test:parking": "node --env-file=.env tools/test-parking.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

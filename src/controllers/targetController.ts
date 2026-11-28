@@ -90,3 +90,25 @@ export const createMoveRequest:
       blockedPlate: target.blockedVehicle.plate,
     }));
   };
+
+// POST /targets/:id/remind — 막힌 차량 차주만, 예정 시각 이후, 같은 이중주차당 5분 간격.
+export const remind: RequestHandler<IdParams> = async (req, res) => {
+  const target = await store.findTargetById(Number(req.params.id));
+  if (!target) { res.status(404).json({ message: '이중주차 대상 없음' }); return; }
+  if (target.blockedVehicle.ownerId !== getUser(req.session).userId) {
+    res.status(403).json({ message: '막힌 차량의 차주만 재알림 가능' }); return;
+  }
+  const result = await store.remind({
+    doubleParkingId: target.doubleParkingId,
+    parkerId: target.doubleParking.vehicle.ownerId,
+    blockedPlate: target.blockedVehicle.plate,
+  });
+  if (result.status === 'not-overdue') {
+    res.status(409).json({ message: '아직 이동 예정 시각이 지나지 않았습니다.' }); return;
+  }
+  if (result.status === 'cooldown') {
+    res.set('Retry-After', String(Math.max(1, Math.ceil((result.retryAt.getTime() - Date.now()) / 1000))));
+    res.status(429).json({ message: '재알림은 같은 이중주차에 5분에 한 번 보낼 수 있어요.', retryAt: result.retryAt }); return;
+  }
+  res.status(201).json({ message: '차주에게 다시 알림을 보냈어요.', retryAt: result.retryAt });
+};

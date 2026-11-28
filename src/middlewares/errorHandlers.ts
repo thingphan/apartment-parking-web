@@ -3,6 +3,7 @@
 
 import type { RequestHandler, ErrorRequestHandler } from 'express';
 import { Prisma } from '../generated/prisma/client.js';
+import { ConflictError } from '../utils/conflict.js';
 
 // 어떤 Router도 응답하지 않은 요청
 export const notFound: RequestHandler = (req, res) => {
@@ -10,6 +11,10 @@ export const notFound: RequestHandler = (req, res) => {
 };
 
 export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
+  if (err instanceof ConflictError) {
+    res.status(409).json({ message: err.message });
+    return;
+  }
   console.error(err);
 
   if (res.headersSent) {

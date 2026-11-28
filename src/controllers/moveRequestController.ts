@@ -7,6 +7,7 @@ import * as store from '../stores/moveRequestStore.js';
 import { getUser } from '../middlewares/requireLogin.js';
 import { parseDateTime } from '../utils/validate.js';
 import type { IdParams, MoveRequestStatus, ProposeBody } from '../types.js';
+import { OPEN_REQUEST_STATUSES } from '../types.js';
 
 // ── 보조 함수 ─────────────────────────────────────────
 
@@ -107,4 +108,17 @@ export const decline: RequestHandler<IdParams> = async (req, res) => {
   if (!request) return;
   const updated = await store.decline(request);
   res.json({ ...updated, expectedMoveAt: request.target.doubleParking.expectedMoveAt });
+};
+
+// POST /move-requests/:id/cancel — 요청자만 확정 전 요청을 취소 가능.
+export const cancel: RequestHandler<IdParams> = async (req, res) => {
+  const request = await store.findWithContext(Number(req.params.id));
+  if (!request) { res.status(404).json({ message: '이동 요청 없음' }); return; }
+  if (request.requesterId !== getUser(req.session).userId) {
+    res.status(403).json({ message: '요청한 차주만 취소 가능' }); return;
+  }
+  if (!OPEN_REQUEST_STATUSES.includes(request.status as MoveRequestStatus)) {
+    res.status(409).json({ message: '확정되거나 종료된 요청은 취소할 수 없음' }); return;
+  }
+  res.json(await store.cancel(request));
 };
