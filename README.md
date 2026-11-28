@@ -1,105 +1,402 @@
+<div align="center">
+
+<img src="public/brand-mark.svg" width="72" alt="차곡차곡 로고" />
+
 # 차곡차곡
 
-이웃과 함께 쓰는 아파트 주차 서비스.
+**이중주차, 내려가기 전에 확인하세요.**<br />
+이중주차 알림부터 비대면 이동 시간 조율, 방문차량 구역 안내까지 — 아파트 단지 주차 관리 웹 서비스
+
+![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=nodedotjs&logoColor=white)
+![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
+![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?logo=prisma&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-4169E1?logo=postgresql&logoColor=white)
 
 고급웹프로그래밍 2026-2 기말 프로젝트 · 60220889 김명관
 
-이중주차 사실과 이동 예정 시각을 막힌 차주에게 알리고, 웹에서 이동 시간을 조율하는 서비스입니다.
-방문차량 등록과 구역 안내, 단지 전체의 추정 여유 면수도 제공합니다.
+<img src="docs/images/home.png" width="860" alt="홈 화면 — 내 차 차단 상태와 단지 주차 현황" />
 
-## 실행 순서
+</div>
+
+---
+
+## 목차
+
+1. [왜 만들었나](#왜-만들었나)
+2. [고유 기능](#고유-기능)
+3. [빠른 시작](#빠른-시작)
+4. [시드 계정](#시드-계정)
+5. [화면](#화면)
+6. [구조](#구조)
+7. [데이터 모델](#데이터-모델)
+8. [API](#api)
+9. [테스트](#테스트)
+10. [설계 결정과 질의응답](#설계-결정과-질의응답)
+
+---
+
+## 왜 만들었나
+
+저녁에 주차장이 가득 차면 이중주차가 생기고, 다음 날 아침 막힌 차주는 **주차장에 내려가서야** 그 사실을 알게 됩니다.
+상대 차주와 연락이 닿지 않으면 출차가 늦어지고 이웃 간 갈등으로 이어집니다.
+
+차곡차곡은 이중주차한 주민이 **막은 차량번호와 이동 예정 시각**을 입력하면, 같은 단지에 등록된 차량의 차주에게 바로 알림을 보냅니다.
+더 일찍 나가야 하는 차주는 웹에서 **희망 시각을 요청**하고, 두 사람은 얼굴을 붉히지 않고 시간을 맞출 수 있습니다.
+
+| 사용자 | 하는 일 |
+|---|---|
+| 🏠 입주민 | 차량 등록, 이중주차 알리기 · 이동 요청 · 응답, 방문차량 등록 |
+| 🛠 관리사무소 | 구역 통제(청소·공사) 등록, 방문차량 조회, 단지 이중주차 현황 확인, 입·출차 기록 |
+
+---
+
+## 고유 기능
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### ① 차량번호로 이중주차 알림 자동 생성
+막은 차량번호(최대 5대)와 이동 예정 시각을 입력하면 **같은 단지**의 등록 차량과 대조해 차주마다 알림을 보냅니다.
+등록되지 않은 번호가 하나라도 있으면 아무것도 저장하지 않고 `404`와 해당 번호 목록을 돌려줍니다.
+
+</td>
+<td width="50%"><img src="docs/images/double-parking.png" alt="이중주차 등록 화면" /></td>
+</tr>
+<tr>
+<td valign="top">
+
+### ② 이동 희망 시각 제안과 비대면 응답
+막힌 차주가 **안내 시각보다 이른** 희망 시각을 보내면, 이중주차한 차주는 **수락**하거나 **다른 시각을 제안**합니다.
+합의되면 이동 예정 시각이 바뀌고 함께 막힌 모든 차주에게 새 시각을 알립니다. 응답이 없으면 요청을 취소하고, 예정 시각이 지나면 재알림을 보낼 수 있습니다.
+
+</td>
+<td><img src="docs/images/move-request-agreed.png" alt="이동 요청과 응답을 대화 형태로 보여 주는 화면" /></td>
+</tr>
+<tr>
+<td valign="top">
+
+### ③ 방문차량 등록과 구역 안내
+방문 시간과 구역 통제(청소·공사) 일정을 비교해 **이용 가능한 구역**과 **통제로 제한되는 구역**을 바로 안내합니다.
+입주민 전용 구역은 안내에서 제외합니다.
+
+</td>
+<td><img src="docs/images/visitor-form.png" alt="방문차량 등록과 구역 미리 보기" /></td>
+</tr>
+<tr>
+<td valign="top">
+
+### ④ 단지 전체 주차 여유 안내
+**집계 시작 시점 차량 수 + 입차 − 출차**로 현재 차량 수를 추정하고, 단지 전체 주차면 수에서 빼서 추정 여유 면수를 보여 줍니다.
+관리사무소는 모의 입·출차를 기록해 시연할 수 있습니다.
+
+</td>
+<td><img src="docs/images/map.png" alt="주차장 지도와 추정 여유 면수" /></td>
+</tr>
+</table>
+
+---
+
+## 빠른 시작
+
+> 필요 환경: **Node.js 22 이상**, PostgreSQL(Supabase 권장 — **서울 리전**이면 응답이 빠릅니다)
 
 ```bash
-# 1. .env.example을 복사하여 .env를 만들고 DATABASE_URL에 Supabase Session pooler 연결 문자열 입력
-# 2. 설치 (Prisma Client도 함께 생성)
+# 1. 환경 변수 — .env.example을 복사한 뒤 DATABASE_URL에 Supabase Session pooler 연결 문자열 입력
+cp .env.example .env
+
+# 2. 설치 (postinstall에서 Prisma Client도 함께 생성)
 npm install
-# 3. DB 초기화 + 마이그레이션 + 시드 데이터 (연결된 DB의 모든 데이터가 삭제됨)
+
+# 3. DB 초기화 → 마이그레이션 → 시드 데이터 입력
+#    ⚠️ 연결된 DB의 모든 데이터가 삭제됩니다. 프로젝트 전용 DB에서만 실행하세요.
 npm run reset
+
 # 4. 서버 실행 → http://localhost:3000
 npm run dev
 ```
 
-`npm run check`는 타입 검사입니다.
+| 명령 | 설명 |
+|---|---|
+| `npm run dev` | 개발 서버 (파일 변경 시 자동 재시작) |
+| `npm run check` | TypeScript 타입 검사 |
+| `npm run reset` | DB 초기화 + 시드 데이터 입력 |
+| `npm run test:http` | requests.http 98개 요청 자동 실행 (서버 실행 중) |
+| `npm run test:parking` | 임시 스키마에서 전체 회귀 + 동시성·권한 검사 |
 
-## 시드 계정 (테스트용, 비밀번호는 모두 `pass1234`)
+---
+
+## 시드 계정
+
+> 테스트용 계정입니다. 비밀번호는 모두 **`pass1234`** 이며 로그인 화면의 시연 계정 버튼으로 바로 로그인할 수 있습니다.
 
 | 이메일 | 이름 | 권한 | 단지 | 차량 |
 |---|---|---|---|---|
-| admin@test.com | 관리사무소 | 관리자 | 명지숲마을 | — |
-| a@test.com | 홍길동 | 입주민 | 명지숲마을 | 12가3456, 34나5678 |
-| b@test.com | 주민B | 입주민 | 명지숲마을 | 56다7890 |
-| c@test.com | 주민C | 입주민 | 명지숲마을 | 78라1234, 22사3333 |
-| d@test.com | 주민D | 입주민 | 솔빛마을 | 90마5678 |
+| `admin@test.com` | 관리사무소 | 관리자 | 명지숲마을 | — |
+| `a@test.com` | 홍길동 | 입주민 | 명지숲마을 | `12가3456` `34나5678` |
+| `b@test.com` | 주민B | 입주민 | 명지숲마을 | `56다7890` |
+| `c@test.com` | 주민C | 입주민 | 명지숲마을 | `78라1234` `22사3333` |
+| `d@test.com` | 주민D | 입주민 | 솔빛마을 | `90마5678` |
 
-시드에는 C(78라1234)가 A(34나5678)를 막고 있는 진행 중 이중주차 1건이 있습니다.
+시드에는 **주민C(78라1234)가 홍길동(34나5678)을 막고 있는** 진행 중 이중주차 1건이 들어 있습니다.
 
-## 평가용 요청 (requests.http)
+<details>
+<summary><b>2분 시연 순서 예시</b></summary>
 
-- `npm run reset` 직후 **01번부터 순서대로** 실행합니다. 본문과 경로의 id는 시드 데이터 기준입니다.
-- 시드 이중주차의 이동 예정 시각이 `reset 시각 + 10시간`이므로 reset 후 몇 시간 안에 실행합니다.
-- 자동 확인: 서버를 실행한 상태에서 `npm run test:http` (`tools/run-requests.mjs`)
-- 01~70번은 유지하고 71~98번에 요청 취소, 재알림 권한, 관리자 현황 검증을 추가했습니다.
-- 기존 데이터 초기화 없이 전체 회귀 검사: `npm run test:parking`. 프로젝트 DB에 임시 스키마를 만들고, 임시 소스 사본의 Prisma 어댑터를 그 스키마에 연결합니다. 마이그레이션·시드·98개 HTTP 요청·동시성/권한 검사를 실행하고 임시 스키마와 사본을 정리합니다. DB 계정에 스키마 생성·삭제 권한이 필요합니다.
+1. 일반 창은 **주민B**, 시크릿 창은 **홍길동**으로 로그인 (프로필 메뉴 → 브라우저 알림 켜기)
+2. 주민B: 이중주차 → **이중주차 알리기**에서 `12가3456`을 막았다고 등록
+3. 홍길동: 홈 상단에 "내 차 앞에 이중주차가 있어요" 표시 → **이동 요청하기**
+4. 주민B: **다른 시각 제안** → 홍길동: **이 시각으로 할게요** → 주민B: **이동 완료**
+5. 홍길동: 방문차량 등록 → 구역 안내 확인 / 주차장 지도에서 여유 면수 확인
 
-## 폴더 구조
+</details>
 
-| 경로 | 내용 |
-|---|---|
-| `prisma/` | schema.prisma, migrations, seed.ts |
-| `src/routes/` | URL과 Controller 연결 |
-| `src/controllers/` | 입력 검증, 권한 확인, 상태 코드와 응답 결정 |
-| `src/stores/` | Prisma를 사용하는 데이터 접근 (HTTP를 알지 못함) |
-| `src/middlewares/` | 로그인·관리자 확인, id 검증, 공통 에러 처리 |
-| `src/utils/` | 입력 검증, 알림 문구, 구역 안내·여유 면수 계산 |
-| `public/` | 화면 (HTML, CSS, JavaScript) |
-
-## 고유 기능과 구현 위치
-
-| 기능 | 주요 위치 |
-|---|---|
-| ① 차량번호를 이용한 이중주차 알림 자동 생성 | `doubleParkingController.create`, `doubleParkingStore.createWithTargets` |
-| ② 이동 희망 시각 제안과 비대면 응답 | `targetController.createMoveRequest`, `moveRequestController`, `doubleParkingController.complete` |
-| ③ 방문차량 등록과 구역 안내 | `visitorController.create`, `utils/zoneGuide.ts` |
-| ④ 단지 전체 주차 여유 안내 | `parkingController`, `parkingStore.getAvailability`, `utils/availability.ts` |
+---
 
 ## 화면
 
-로그인 후 **홈**(내 차 차단 여부 · 응답할 이동 요청 · 여유 면수 · 다가오는 방문차량)에서 시작합니다.
-데스크톱과 모바일 메뉴는 **홈 · 주차장 · 이중주차 · 방문차량 · 내 차량**으로 같습니다.
-**이중주차** 안에서 **내 차가 막혔어요**(`/blocks.html`)와 **내가 막았어요**(`/double-parking.html`) 탭을 전환합니다.
-요청 상세에서도 같은 상위 메뉴를 선택하고, 뒤로 가기는 조회자의 역할에 해당하는 탭으로 연결합니다.
-진행 중인 이중주차가 없으면 모바일·태블릿에서 등록 양식을 목록보다 먼저 보여 줍니다.
-알림은 종 아이콘으로 여는 **알림 목록**(`/notifications.html`) 한 곳에 모았습니다.
-관리사무소는 프로필 메뉴에서 **단지 이중주차 현황**, **구역 통제 관리**, **방문차량 조회**를 이용합니다.
-글꼴은 `public/fonts`의 Pretendard(SIL Open Font License, `OFL-Pretendard.txt`)를 사용합니다.
-아이콘은 로컬 SVG 스프라이트의 Lucide 0.468.0을 사용합니다(`public/licenses/lucide.txt`).
-이중주차 등록은 홈의 **이중주차 알리기** 또는 **내가 막았어요** 탭의 등록 양식에서 이용합니다.
+메뉴는 데스크톱과 모바일 모두 **홈 · 주차장 · 이중주차 · 방문차량 · 내 차량** 다섯 개입니다.
+관리사무소는 프로필 메뉴에서 단지 이중주차 현황, 구역 통제, 방문차량 조회를 엽니다.
 
-## 요청 취소 · 지연 재알림 · 관리자 현황
-
-| API | 권한·조건 | 결과 |
+| 로그인 | 이중주차 — 내 차가 막혔어요 | 이동 요청 — 제안받은 시각 |
 |---|---|---|
-| `POST /move-requests/:id/cancel` | 요청자 본인, 진행 중 이중주차, `PENDING` 또는 `PROPOSED` | `200`, 상태 `CANCELLED`, 이중주차 차주에게 취소 알림. 같은 대상에 새 요청 가능 |
-| `POST /targets/:id/remind` | 막힌 차량 차주, 진행 중 이중주차, 이동 예정 시각 경과 | `201`, 이중주차 차주에게 재알림 |
-| `GET /double-parkings/active` | 관리사무소 | `200`, 자기 단지의 진행 중 목록과 진행·지연·응답 필요 건수 |
+| ![로그인](docs/images/login.png) | ![내 차가 막혔어요](docs/images/blocks.png) | ![제안받은 시각](docs/images/move-request-owner.png) |
+| **방문차량 상세 · 구역 안내** | **알림** | **내 차량** |
+| ![방문차량 상세](docs/images/visitor-detail.png) | ![알림](docs/images/notifications.png) | ![내 차량](docs/images/vehicles.png) |
+| **관리자 — 단지 이중주차 현황** | **관리자 — 구역 통제** | **관리자 — 방문차량 조회** |
+| ![단지 이중주차 현황](docs/images/admin-double-parking.png) | ![구역 통제](docs/images/admin-closures.png) | ![방문차량 조회](docs/images/admin-visitors.png) |
 
-재알림은 **동일 이중주차 건 전체에서 5분에 한 번**으로 제한합니다. 간격 이내에는 `429`와 `retryAt`, `Retry-After` 헤더를 반환합니다.
-아직 예정 시각 전이거나 이동 완료된 건은 `409`, 관계없는 사용자는 `403`입니다.
-희망 시각이 지난 요청도 확정 전이면 요청자가 취소할 수 있습니다. 수락·합의·종료·기존 취소 상태는 취소할 수 없습니다(`409`).
-취소는 이동 예정 시각을 바꾸지 않으며, 자동 만료는 적용하지 않습니다.
-예정 시각 경과와 요청 시각 경과는 1분마다 다시 확인합니다. 예정 시각이 지나도 실제 이동이 확인된 것은 아니므로 차단 상태는 차주가 이동 완료를 누를 때까지 유지합니다.
-관리자 현황판은 1분마다 갱신하며 **전체 · 예정 시각 지남 · 응답 필요**로 필터링할 수 있습니다.
+<details>
+<summary><b>모바일 화면</b></summary>
 
-## 질의응답 대비
+| 홈 | 이중주차 | 이동 요청 |
+|---|---|---|
+| <img src="docs/images/mobile-home.png" width="260" alt="모바일 홈" /> | <img src="docs/images/mobile-blocks.png" width="260" alt="모바일 이중주차" /> | <img src="docs/images/mobile-move.png" width="260" alt="모바일 이동 요청" /> |
 
-- **응답이 없으면 요청자가 계속 기다려야 하나요?** 확정 전 요청을 취소하고 새 시각으로 다시 요청할 수 있습니다. 취소 이력과 상대방 알림은 남습니다.
-- **취소와 수락이 동시에 들어오면 어떻게 되나요?** 같은 이중주차 행을 트랜잭션 안에서 잠근 뒤 요청의 현재 상태를 조건으로 갱신합니다. 먼저 처리한 하나만 성공하고, 뒤의 요청은 `409`가 됩니다. 알림도 같은 트랜잭션에서 저장합니다.
-- **왜 예정 시각이 지났다고 자동으로 이동 완료하지 않나요?** 시간 경과는 실제 차량 이동을 증명하지 못하기 때문입니다. 지연 표시와 재알림을 제공하고 실제 완료는 차주가 확인합니다.
-- **재알림을 여러 사람이 동시에 누르면요?** 같은 이중주차 행 잠금 안에서 최근 발송 시각을 확인하므로 같은 건에는 한 번만 발송됩니다.
-- **관리자가 다른 단지 정보를 볼 수 있나요?** 서버가 세션의 `complexId`로 목록을 제한합니다. 클라이언트가 단지를 지정하는 방식이 아닙니다.
-- **DB 마이그레이션이 필요한가요?** 이번 추가 상태와 알림 유형은 기존 `String` 필드와 TypeScript 유니온에 반영하므로 테이블 구조 변경이 없습니다.
+</details>
 
-## 브라우저 알림
+---
 
-오른쪽 위 프로필 메뉴의 **브라우저 알림 켜기**로 권한을 허용하면 새 알림이 팝업으로도 표시됩니다(약 20초 주기 확인).
+## 구조
+
+```mermaid
+flowchart LR
+  B["브라우저<br/>public/*.html · js"] -- "fetch (JSON, 세션 쿠키)" --> R["Router<br/>src/routes"]
+  R --> MW["미들웨어<br/>requireLogin · requireAdmin · validateId"]
+  MW --> C["Controller<br/>입력 검증 · 권한 · 상태 코드"]
+  C --> S["Store<br/>Prisma 질의 · 트랜잭션"]
+  S --> DB[("PostgreSQL<br/>Supabase")]
+  C -. "오류" .-> E["errorHandler<br/>{ message } JSON"]
+```
+
+- **Router ↔ Controller ↔ Store** 를 분리했습니다. Controller는 HTTP(검증·권한·상태 코드)를, Store는 데이터(Prisma)를 담당하며 Store는 HTTP를 알지 못합니다.
+- 상태를 바꾸면서 알림을 만드는 작업(이중주차 등록, 요청·응답, 이동 완료)은 **한 트랜잭션**으로 저장해 "알림 없는 변경"이 남지 않게 했습니다.
+- 비밀번호는 **bcrypt** 해시로 저장하고, 로그인 상태는 **express-session** 세션으로 관리합니다.
+
+```text
+final_project/
+├─ prisma/            schema.prisma · migrations/ · seed.ts
+├─ src/
+│  ├─ routes/         URL ↔ Controller 연결
+│  ├─ controllers/    입력 검증 · 권한 확인 · 응답 결정
+│  ├─ stores/         Prisma 데이터 접근 · 트랜잭션 · 행 잠금
+│  ├─ middlewares/    로그인 · 관리자 확인 · id 검증 · 에러 처리
+│  └─ utils/          차량번호·시각 검증, 알림 문구, 구역 안내·여유 면수 계산
+├─ public/            화면 (HTML · CSS · JS · 폰트 · 아이콘)
+├─ tools/             requests.http 실행기 · 통합 테스트
+├─ docs/images/       화면 캡처
+└─ requests.http      평가용 요청 98개
+```
+
+---
+
+## 데이터 모델
+
+```mermaid
+erDiagram
+  Complex ||--o{ User : "거주"
+  Complex ||--o{ Vehicle : "등록"
+  Complex ||--o{ ParkingZone : "보유"
+  Complex ||--o{ CountBaseline : "집계"
+  User ||--o{ Vehicle : "소유"
+  User ||--o{ VisitorVehicle : "등록"
+  User ||--o{ MoveRequest : "요청"
+  User ||--o{ Notification : "수신"
+  Vehicle ||--o{ DoubleParking : "이중주차"
+  Vehicle ||--o{ DoubleParkingTarget : "막힘"
+  DoubleParking ||--o{ DoubleParkingTarget : "대상"
+  DoubleParkingTarget ||--o{ MoveRequest : "이동 요청"
+  DoubleParking ||--o{ Notification : "관련"
+  MoveRequest ||--o{ Notification : "관련"
+  ParkingZone ||--o{ ZoneClosure : "통제"
+  CountBaseline ||--o{ EntryExitLog : "입출차"
+```
+
+| 모델 | 주요 필드 |
+|---|---|
+| `User` | email(고유), passwordHash, name, role(`RESIDENT`·`ADMIN`), complexId |
+| `Vehicle` | plate, complexId, ownerId — 단지 안에서 차량번호 고유 |
+| `DoubleParking` | vehicleId, expectedMoveAt, locationMemo, status(`ACTIVE`·`COMPLETED`) |
+| `DoubleParkingTarget` | doubleParkingId, blockedVehicleId — 막힌 차량 1대당 1건 |
+| `MoveRequest` | targetId, requesterId, desiredAt, proposedAt, status |
+| `Notification` | userId, type, message, isRead, doubleParkingId, moveRequestId |
+| `ParkingZone` · `ZoneClosure` | 층·구역·면수·허용 유형 / 통제 시작·종료·사유 |
+| `VisitorVehicle` | userId, plate, startAt, endAt, memo — **주요 데이터(CRUD)** |
+| `CountBaseline` · `EntryExitLog` | 집계 시작 시각·차량 수 / 입차·출차 기록 |
+
+<details>
+<summary><b>이동 요청 상태 흐름</b></summary>
+
+```mermaid
+stateDiagram-v2
+  [*] --> PENDING: 막힌 차주가 요청
+  PENDING --> ACCEPTED: 이중주차 차주 수락
+  PENDING --> PROPOSED: 다른 시각 제안
+  PROPOSED --> AGREED: 요청자 동의
+  PROPOSED --> DECLINED: 요청자 거절
+  PENDING --> CANCELLED: 요청자 취소
+  PROPOSED --> CANCELLED: 요청자 취소
+  PENDING --> CLOSED: 이동 완료
+  PROPOSED --> CLOSED: 이동 완료
+```
+
+</details>
+
+---
+
+## API
+
+🔓 로그인 불필요 · 🔒 로그인 필요(없으면 `401`) · 👮 관리사무소 전용(아니면 `403`)
+
+<details open>
+<summary><b>인증 · 차량 · 방문차량</b></summary>
+
+| 메서드 | 경로 | 권한 | 설명 |
+|---|---|---|---|
+| POST | `/auth/signup` | 🔓 | 회원가입 (`201` · 이메일 중복 `409`) |
+| POST | `/auth/login` | 🔓 | 로그인 (`200` · 실패 `401`) |
+| POST | `/auth/logout` | 🔓 | 로그아웃 |
+| GET | `/auth/me` | 🔒 | 현재 사용자 |
+| GET | `/complexes` | 🔓 | 단지 목록 (회원가입용) |
+| GET · POST | `/vehicles` | 🔒 | 내 차량 목록 · 등록 |
+| DELETE | `/vehicles/:id` | 🔒 | 차량 삭제 (본인 · 진행 중 이중주차면 `409`) |
+| GET | `/visitors?date=&plate=` | 🔒 | 방문차량 목록·검색 (관리자는 단지 전체) |
+| GET | `/visitors/:id` | 🔒 | 상세 + 구역 안내 |
+| POST | `/visitors` | 🔒 | 등록 + 구역 안내 (`201` · 기간 겹침 `409`) |
+| PATCH · DELETE | `/visitors/:id` | 🔒 | 수정 · 삭제 (작성자 본인만, 아니면 `403`) |
+
+</details>
+
+<details>
+<summary><b>이중주차 · 이동 요청 · 알림</b></summary>
+
+| 메서드 | 경로 | 권한 | 설명 |
+|---|---|---|---|
+| POST | `/double-parkings` | 🔒 | 이중주차 등록 + 막힌 차주 알림 (미등록 번호 `404`) |
+| GET | `/double-parkings/mine` | 🔒 | 내가 한 이중주차 |
+| GET | `/double-parkings/blocked` | 🔒 | 내 차를 막은 이중주차 |
+| GET | `/double-parkings/active` | 👮 | 단지 진행 중 현황 |
+| GET · PATCH | `/double-parkings/:id` | 🔒 | 상세 · 시각/위치 수정 |
+| POST | `/double-parkings/:id/complete` | 🔒 | 이동 완료 (진행 중 요청 종료) |
+| GET | `/targets/:id` | 🔒 | 이동 요청 화면 정보 |
+| POST | `/targets/:id/move-requests` | 🔒 | 이동 요청 (안내 시각보다 늦으면 `400`) |
+| POST | `/targets/:id/remind` | 🔒 | 예정 시각 경과 후 재알림 (5분 간격, 초과 `429`) |
+| POST | `/move-requests/:id/accept` | 🔒 | 수락 |
+| POST | `/move-requests/:id/propose` | 🔒 | 다른 시각 제안 |
+| POST | `/move-requests/:id/agree` | 🔒 | 제안 동의 |
+| POST | `/move-requests/:id/decline` | 🔒 | 제안 거절 |
+| POST | `/move-requests/:id/cancel` | 🔒 | 요청 취소 |
+| GET | `/notifications?unread=` | 🔒 | 알림 목록 |
+| GET | `/notifications/unread-count` | 🔒 | 안 읽은 알림 수 |
+| PATCH | `/notifications/read-all` · `/notifications/:id/read` | 🔒 | 읽음 처리 |
+
+</details>
+
+<details>
+<summary><b>주차 구역 · 여유 면수</b></summary>
+
+| 메서드 | 경로 | 권한 | 설명 |
+|---|---|---|---|
+| GET | `/zones` | 🔒 | 구역 목록 + 현재 통제 여부 |
+| GET | `/zones/guide?startAt=&endAt=` | 🔒 | 방문 시간 구역 안내 미리 보기 |
+| GET | `/zones/:id` | 🔒 | 구역 상세 + 예정 통제 |
+| GET | `/zones/closures` | 👮 | 통제 일정 목록 |
+| POST | `/zones/:id/closures` | 👮 | 통제 등록 (시간 겹침 `409`) |
+| DELETE | `/zones/closures/:id` | 👮 | 통제 삭제 |
+| GET | `/parking/availability` | 🔒 | 추정 여유 면수 |
+| POST | `/parking/logs` | 👮 | 모의 입·출차 기록 |
+| POST | `/parking/baselines` | 👮 | 집계 기준 새로 시작 |
+
+</details>
+
+모든 오류 응답은 `{ "message": "..." }` 형식입니다. 검증 순서는 **형식 `400` → 대상 `404` → 권한 `403` → 상태 충돌 `409`** 입니다.
+
+---
+
+## 테스트
+
+`requests.http`는 `npm run reset` 직후 **01번부터 순서대로** 실행하면 모든 요청이 제목의 상태 코드를 반환합니다.
+
+| 번호 | 범위 |
+|---|---|
+| 01–15 | 필수 시나리오 — 회원가입·로그인, 방문차량 CRUD·검색, 403·404·401 |
+| 16–34 | 고유 ① 이중주차 알림 자동 생성 |
+| 35–51 | 고유 ② 이동 시각 제안과 비대면 응답 |
+| 52–63 | 고유 ③ 방문차량 등록과 구역 안내 |
+| 64–70 | 고유 ④ 단지 전체 주차 여유 안내 |
+| 71–98 | 추가 — 요청 취소, 재알림 권한, 관리자 현황 |
+
+- 시드 이중주차의 이동 예정 시각이 `reset 시각 + 10시간`이므로 reset 후 몇 시간 안에 실행합니다.
+- 현재 시각이 필요한 값은 REST Client의 `{{$datetime iso8601 N h}}`를 사용해 언제 실행해도 결과가 같습니다.
+- `npm run test:parking`은 프로젝트 DB에 **임시 스키마**를 만들어 마이그레이션·시드·98개 요청과 동시성·권한 검사를 실행한 뒤 정리합니다. 기존 데이터는 건드리지 않으며, DB 계정에 스키마 생성·삭제 권한이 필요합니다.
+
+---
+
+## 설계 결정과 질의응답
+
+<details>
+<summary><b>미등록 차량번호가 섞이면 왜 전체를 거부하나요?</b></summary>
+
+일부만 저장하면 알림을 받지 못한 차주가 있다는 사실을 등록한 사람이 놓치기 쉽습니다. 하나라도 없으면 아무것도 저장하지 않고 `404`와 `unmatchedPlates`를 돌려줍니다.
+</details>
+
+<details>
+<summary><b>응답이 없으면 요청자는 계속 기다려야 하나요?</b></summary>
+
+확정 전(`PENDING`·`PROPOSED`) 요청은 요청자가 취소하고 새 시각으로 다시 요청할 수 있습니다. 취소 이력과 상대방 알림은 남습니다.
+</details>
+
+<details>
+<summary><b>취소와 수락이 동시에 들어오면 어떻게 되나요?</b></summary>
+
+같은 이중주차 행을 트랜잭션 안에서 잠근 뒤 요청의 현재 상태를 조건으로 갱신합니다. 먼저 처리된 하나만 성공하고 나머지는 `409`가 됩니다. 알림도 같은 트랜잭션에서 저장합니다.
+</details>
+
+<details>
+<summary><b>예정 시각이 지나면 왜 자동으로 이동 완료하지 않나요?</b></summary>
+
+시간이 지났다고 실제로 차가 이동한 것은 아니기 때문입니다. 지연 표시와 재알림(같은 건 5분에 한 번)을 제공하고, 완료는 이중주차한 차주가 직접 확인합니다.
+</details>
+
+<details>
+<summary><b>관리자가 다른 단지 정보를 볼 수 있나요?</b></summary>
+
+서버가 세션의 `complexId`로 조회 범위를 제한합니다. 클라이언트가 단지를 지정하는 방식이 아닙니다.
+</details>
+
+<details>
+<summary><b>시간대는 어떻게 처리하나요?</b></summary>
+
+DB에는 UTC로 저장하고, 날짜 검색과 알림 문구는 한국 시간(Asia/Seoul) 기준으로 계산합니다. 클라이언트는 시간대가 포함된 ISO 8601 문자열만 보낼 수 있습니다.
+</details>
+
+---
+
+<div align="center">
+<sub>
+글꼴 <a href="https://github.com/orioncactus/pretendard">Pretendard</a> (SIL OFL 1.1, <code>public/fonts/OFL-Pretendard.txt</code>) ·
+아이콘 <a href="https://lucide.dev">Lucide</a> 0.468.0 (ISC, <code>public/licenses/lucide.txt</code>)<br />
 세션은 서버 메모리에 저장하므로 서버를 다시 시작하면 다시 로그인해야 합니다.
+</sub>
+</div>
