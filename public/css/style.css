@@ -1,0 +1,133 @@
+/* 김명관 / 60220889 — 아파트 주차장 관리 웹 공통 스타일 */
+:root {
+  --navy: #1f3a5f;
+  --accent: #2b7a78;
+  --danger: #c0392b;
+  --warn: #e67e22;
+  --line: #dde3ea;
+  --muted: #5f6b7a;
+}
+* { box-sizing: border-box; }
+/* 아래의 display 지정이 hidden 속성을 덮어쓰지 않도록 우선 적용 */
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Malgun Gothic', sans-serif;
+  background: #f5f7fa;
+  color: #1d2430;
+  line-height: 1.5;
+}
+
+/* 상단 메뉴 */
+.nav { background: var(--navy); color: #fff; }
+.nav-inner {
+  max-width: 960px; margin: 0 auto; padding: 10px 16px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
+}
+.nav a { color: #dbe6f3; text-decoration: none; font-size: 14px; }
+.nav a.active { color: #fff; font-weight: 700; border-bottom: 2px solid #7fd1c9; }
+.nav .brand { color: #fff; font-weight: 700; font-size: 17px; margin-right: 6px; }
+.nav .spacer { flex: 1; }
+.nav .who { font-size: 13px; color: #b9c8da; }
+.nav .btn { padding: 4px 10px; font-size: 13px; }
+.badge {
+  display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 5px;
+  border-radius: 9px; background: var(--danger); color: #fff;
+  font-size: 11px; font-weight: 700; text-align: center; line-height: 18px;
+}
+
+.container { max-width: 960px; margin: 0 auto; padding: 20px 16px 60px; }
+.container.narrow { max-width: 440px; }
+h1 { font-size: 22px; color: var(--navy); margin: 4px 0 16px; }
+h2 { font-size: 17px; color: var(--navy); margin: 24px 0 10px; }
+h3 { font-size: 15px; margin: 0 0 6px; }
+.muted { color: var(--muted); font-size: 13px; }
+
+.card {
+  background: #fff; border: 1px solid var(--line); border-radius: 10px;
+  padding: 16px; margin-bottom: 12px;
+}
+.card-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.card p { margin: 4px 0; }
+
+/* 입력 */
+form { margin: 0; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+input, select, textarea {
+  font: inherit; font-size: 14px; padding: 8px 10px;
+  border: 1px solid #c4ccd6; border-radius: 6px; background: #fff; color: #1d2430;
+  max-width: 100%;
+}
+.form-col { display: flex; flex-direction: column; gap: 12px; }
+.form-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.checkbox { flex-direction: row; align-items: center; }
+
+.btn {
+  display: inline-block; font: inherit; font-size: 14px; padding: 8px 14px;
+  border: 1px solid var(--accent); border-radius: 6px;
+  background: var(--accent); color: #fff; cursor: pointer; text-decoration: none;
+}
+.btn.secondary { background: #fff; color: var(--accent); }
+.btn.danger { background: #fff; color: var(--danger); border-color: var(--danger); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+.msg { margin: 10px 0; font-size: 14px; min-height: 1px; }
+.msg.ok { color: var(--accent); }
+.msg.error { color: var(--danger); }
+
+/* 표 */
+.table-wrap { overflow-x: auto; }
+table.list { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; }
+table.list th, table.list td { border-bottom: 1px solid var(--line); padding: 9px 10px; text-align: left; }
+table.list th { background: #eaf0f6; color: var(--navy); }
+table.list tr.clickable { cursor: pointer; }
+table.list tr.clickable:hover { background: #f1f8f7; }
+table.list a { color: var(--accent); font-weight: 600; }
+
+/* 상태 표시 */
+.tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; background: #e8edf3; color: var(--navy); }
+.tag.active { background: #fdebd8; color: #a5540a; }
+.tag.done { background: #def0ee; color: #1c5a58; }
+
+/* 지도 */
+.summary { display: flex; flex-wrap: wrap; gap: 20px; align-items: baseline; }
+.summary .big { font-size: 40px; font-weight: 800; color: var(--accent); }
+.map-layout { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.map-floors { flex: 2 1 380px; }
+.map-detail { flex: 1 1 240px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.tile {
+  font: inherit; text-align: left; cursor: pointer; padding: 12px; min-height: 86px;
+  border: 2px solid transparent; border-radius: 8px; color: #1d2430;
+}
+.tile strong { display: block; }
+.tile span { display: block; font-size: 12px; }
+.tile.all { background: #e6e9ed; }
+.tile.resident { background: #dbe9fb; }
+.tile.visitor { background: #dff1de; }
+.tile.closed { border-color: var(--danger); }
+.tile.selected { box-shadow: 0 0 0 3px var(--navy); }
+.closed-label { color: var(--danger); font-weight: 700; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); }
+.legend i { display: inline-block; width: 12px; height: 12px; margin-right: 4px; border-radius: 3px; vertical-align: -1px; }
+
+/* 구역 안내 */
+.guide-box { border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+.guide-box.ok { background: #eaf6e9; border: 1px solid #b9dfb6; }
+.guide-box.limit { background: #fdf0e2; border: 1px solid #f2cc9e; }
+.guide-box ul { margin: 6px 0 0; padding-left: 20px; }
+
+/* 알림 · 이력 */
+.notice { cursor: pointer; }
+.notice.unread { font-weight: 700; border-left: 4px solid var(--accent); }
+.notice .muted { font-weight: 400; }
+.timeline { list-style: none; padding: 0; margin: 0; }
+.timeline li { border-left: 3px solid var(--accent); padding: 2px 0 10px 12px; }
+
+.plate-row { display: flex; gap: 8px; margin-bottom: 6px; }
+
+@media (max-width: 600px) {
+  .form-row > label, .form-row > .btn { width: 100%; }
+  .summary .big { font-size: 32px; }
+}
