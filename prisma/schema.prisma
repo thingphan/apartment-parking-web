@@ -3,8 +3,10 @@
 
 // Prisma Client 생성 설정
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  // include한 관계 데이터를 JOIN으로 한 번에 조회 — 원격 DB 왕복 횟수를 줄임
+  previewFeatures = ["relationJoins"]
 }
 
 // 데이터베이스 종류 — 연결 주소는 prisma.config.ts

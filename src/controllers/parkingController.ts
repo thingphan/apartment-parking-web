@@ -5,6 +5,7 @@ import type { RequestHandler } from 'express';
 import * as store from '../stores/parkingStore.js';
 import { getUser } from '../middlewares/requireLogin.js';
 import { isLogType } from '../types.js';
+import { calcAvailability } from '../utils/availability.js';
 import type { BaselineBody, LogBody } from '../types.js';
 
 const NO_BASELINE = '집계 기준이 없는 단지';
@@ -30,9 +31,8 @@ export const createLog: RequestHandler<{}, unknown, LogBody | undefined> =
     }
     const { complexId } = getUser(req.session);
     const now = new Date();
-    const baseline = await store.findLatestBaseline(complexId);
     const current = await store.getAvailability(complexId, now);
-    if (!baseline || !current) {
+    if (!current) {
       res.status(404).json({ message: NO_BASELINE });
       return;
     }
@@ -41,8 +41,19 @@ export const createLog: RequestHandler<{}, unknown, LogBody | undefined> =
       res.status(409).json({ message: '추정 차량 수가 0이라 출차를 기록할 수 없음' });
       return;
     }
-    const log = await store.createLog(baseline.id, type, now);
-    res.status(201).json({ log, availability: await store.getAvailability(complexId, now) });
+    const log = await store.createLog(current.baselineId, type, now);
+    // 방금 기록한 1건만 반영해 다시 계산 — DB를 다시 조회하지 않음
+    const inCount = current.inCount + (type === 'IN' ? 1 : 0);
+    const outCount = current.outCount + (type === 'OUT' ? 1 : 0);
+    const availability = {
+      ...current,
+      inCount,
+      outCount,
+      ...calcAvailability({
+        totalSpaces: current.totalSpaces, baselineCount: current.baselineCount, inCount, outCount,
+      }),
+    };
+    res.status(201).json({ log, availability });
   };
 
 // POST /parking/baselines — 관리사무소가 실제 차량 수를 확인해 집계를 새로 시작

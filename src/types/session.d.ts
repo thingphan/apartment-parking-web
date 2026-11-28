@@ -8,5 +8,7 @@ declare module 'express-session' {
     role?: 'RESIDENT' | 'ADMIN';
     complexId?: number;
     name?: string;
+    email?: string;
+    complexName?: string;
   }
 }

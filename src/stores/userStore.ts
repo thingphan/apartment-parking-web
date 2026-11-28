@@ -7,15 +7,11 @@ const publicFields = {
   id: true, email: true, name: true, role: true, complexId: true,
 } as const;
 
-// 로그인 확인용 — 비밀번호 해시 포함
+// 로그인 확인용 — 비밀번호 해시와 단지 이름 포함 (단지 이름은 세션에 저장해 화면 상단에 표시)
 export function findByEmail(email: string) {
-  return prisma.user.findUnique({ where: { email } });
-}
-
-export function findProfile(id: number) {
   return prisma.user.findUnique({
-    where: { id },
-    select: { ...publicFields, complex: { select: { name: true } } },
+    where: { email },
+    include: { complex: { select: { name: true } } },
   });
 }
 

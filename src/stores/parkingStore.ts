@@ -41,6 +41,7 @@ export async function getAvailability(complexId: number, now: Date) {
   });
 
   return {
+    baselineId: baseline.id,
     complexName: complex?.name ?? '',
     totalSpaces,
     closedSpacesNow: closed._sum.spaceCount ?? 0,

@@ -122,8 +122,11 @@ export const create: RequestHandler<{}, unknown, VisitorBody | undefined> =
       sendOverlap(res);
       return;
     }
-    const visitor = await store.create(userId, { plate, startAt, endAt, memo });
-    const zoneGuide = await guideFor(complexId, startAt, endAt);
+    // 저장과 구역 안내 계산은 서로 관계없으므로 동시에 실행 (원격 DB 대기 시간 단축)
+    const [visitor, zoneGuide] = await Promise.all([
+      store.create(userId, { plate, startAt, endAt, memo }),
+      guideFor(complexId, startAt, endAt),
+    ]);
     res.status(201).json({ ...visitor, zoneGuide });
   };
 
@@ -208,8 +211,10 @@ export const update: RequestHandler<IdParams, unknown, VisitorBody | undefined> 
       return;
     }
 
-    const updated = await store.update(id, next);
-    const zoneGuide = await guideFor(complexId, updated.startAt, updated.endAt);
+    const [updated, zoneGuide] = await Promise.all([
+      store.update(id, next),
+      guideFor(complexId, next.startAt, next.endAt),
+    ]);
     res.json({ ...updated, zoneGuide });
   };
 

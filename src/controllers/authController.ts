@@ -71,6 +71,8 @@ export const login: RequestHandler<{}, unknown, LoginBody | undefined> =
     req.session.role = user.role as Role;
     req.session.complexId = user.complexId;
     req.session.name = user.name;
+    req.session.email = user.email;
+    req.session.complexName = user.complex.name;
     res.json({
       message: '로그인 성공',
       user: {
@@ -92,15 +94,11 @@ export const logout: RequestHandler = (req, res, next) => {
   });
 };
 
-// GET /auth/me
-export const me: RequestHandler = async (req, res) => {
-  const { userId } = getUser(req.session);
-  const user = await userStore.findProfile(userId);
-  if (!user) {
-    // DB 초기화 후에도 남아 있는 세션 — 다시 로그인하도록 401
-    res.status(401).json({ message: '로그인 필요' });
-    return;
-  }
-  const { complex, ...fields } = user;
-  res.json({ ...fields, complexName: complex.name });
+// GET /auth/me — 모든 화면이 처음에 호출하므로 DB를 조회하지 않고 세션 값으로 응답
+export const me: RequestHandler = (req, res) => {
+  const { userId, role, complexId, name } = getUser(req.session);
+  res.json({
+    id: userId, email: req.session.email ?? '', name, role, complexId,
+    complexName: req.session.complexName ?? '',
+  });
 };
