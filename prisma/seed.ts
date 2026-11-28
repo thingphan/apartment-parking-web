@@ -20,7 +20,7 @@ const complexes = ['명지숲마을', '솔빛마을'];   // id 1, 2
 
 const users = [   // id 1~5
   { email: 'admin@test.com', name: '관리사무소', role: 'ADMIN', complexId: 1 },
-  { email: 'a@test.com', name: '김민준', role: 'RESIDENT', complexId: 1 },
+  { email: 'a@test.com', name: '홍길동', role: 'RESIDENT', complexId: 1 },
   { email: 'b@test.com', name: '이서연', role: 'RESIDENT', complexId: 1 },
   { email: 'c@test.com', name: '박지호', role: 'RESIDENT', complexId: 1 },
   { email: 'd@test.com', name: '최유나', role: 'RESIDENT', complexId: 2 },

@@ -413,7 +413,7 @@ npx prisma generate
 | id | email | name | role | complexId | 용도 |
 |---|---|---|---|---|---|
 | 1 | admin@test.com | 관리사무소 | ADMIN | 1 | 관리자 |
-| 2 | a@test.com | 김민준 | RESIDENT | 1 | **사용자 A** |
+| 2 | a@test.com | 홍길동 | RESIDENT | 1 | **사용자 A** |
 | 3 | b@test.com | 이서연 | RESIDENT | 1 | **사용자 B** |
 | 4 | c@test.com | 박지호 | RESIDENT | 1 | 사용자 C |
 | 5 | d@test.com | 최유나 | RESIDENT | 2 | 다른 단지 사용자 |

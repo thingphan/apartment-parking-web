@@ -3,7 +3,7 @@ const form = $('#form');
 const submit = $('#submit');
 
 const DEMO_ACCOUNTS = [
-  ['a@test.com', '김민준 (주민 A)'],
+  ['a@test.com', '홍길동 (주민 A)'],
   ['b@test.com', '이서연 (주민 B)'],
   ['c@test.com', '박지호 (주민 C)'],
   ['admin@test.com', '관리사무소'],
