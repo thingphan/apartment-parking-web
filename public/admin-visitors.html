@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- 김명관 / 60220889 — 관리자 방문차량 조회 화면 -->
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>관리자 방문차량 조회 · 아파트 주차장 관리</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header id="nav"></header>
+  <main class="container">
+    <h1>방문차량 조회</h1>
+    <form id="filter" class="card form-row">
+      <label>방문 날짜 <input name="date" type="date" /></label>
+      <label>차량번호 <input name="plate" placeholder="일부만 입력해도 검색" /></label>
+      <button class="btn">검색</button>
+      <button type="reset" class="btn secondary">초기화</button>
+    </form>
+    <p id="message" class="msg"></p>
+    <div class="table-wrap">
+      <table class="list">
+        <thead><tr><th>등록 주민</th><th>차량번호</th><th>방문 기간</th><th>메모</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </main>
+  <script src="/js/common.js"></script>
+  <script src="/js/admin-visitors.js"></script>
+</body>
+</html>

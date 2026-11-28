@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- 김명관 / 60220889 — 방문차량 등록·수정 화면 -->
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>방문차량 등록·수정 · 아파트 주차장 관리</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header id="nav"></header>
+  <main class="container">
+    <h1 id="title">방문차량 등록</h1>
+    <form id="form" class="card form-col">
+      <label>방문 차량번호 <input name="plate" placeholder="예: 23하4567" required /></label>
+      <label>방문 시작 <input name="startAt" type="datetime-local" required /></label>
+      <label>방문 종료 (최대 7일) <input name="endAt" type="datetime-local" required /></label>
+      <label>메모 (선택) <input name="memo" maxlength="100" /></label>
+      <button class="btn">저장</button>
+    </form>
+    <p id="message" class="msg"></p>
+    <h2>이용 가능 구역 미리 보기</h2>
+    <div id="guide"><p class="muted">방문 시작과 종료 시각을 입력하면 표시됩니다.</p></div>
+    <p><a href="/visitors.html">← 목록</a></p>
+  </main>
+  <script src="/js/common.js"></script>
+  <script src="/js/visitor-form.js"></script>
+</body>
+</html>

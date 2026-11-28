@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- 김명관 / 60220889 — 관리자 구역 통제 화면 -->
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>관리자 구역 통제 · 아파트 주차장 관리</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header id="nav"></header>
+  <main class="container">
+    <h1>구역 통제 관리</h1>
+    <form id="form" class="card form-row">
+      <label>구역 <select name="zoneId" required></select></label>
+      <label>시작 <input name="startAt" type="datetime-local" required /></label>
+      <label>종료 <input name="endAt" type="datetime-local" required /></label>
+      <label>사유 <input name="reason" maxlength="50" placeholder="예: 바닥 물청소" required /></label>
+      <button class="btn">통제 등록</button>
+    </form>
+    <p id="message" class="msg"></p>
+    <div class="table-wrap">
+      <table class="list">
+        <thead><tr><th>상태</th><th>구역</th><th>통제 시간</th><th>사유</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </main>
+  <script src="/js/common.js"></script>
+  <script src="/js/admin-closures.js"></script>
+</body>
+</html>
