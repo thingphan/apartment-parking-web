@@ -1,0 +1,191 @@
+// 김명관 / 60220889
+// 아파트 주차장 관리 웹 — 데이터 모델
+
+// Prisma Client 생성 설정
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+// 데이터베이스 종류 — 연결 주소는 prisma.config.ts
+datasource db {
+  provider = "postgresql"
+}
+
+// 아파트 단지 — 차량번호 매칭, 주차 구역, 집계의 범위
+model Complex {
+  id        Int             @id @default(autoincrement())
+  name      String          @unique
+  users     User[]
+  vehicles  Vehicle[]
+  zones     ParkingZone[]
+  baselines CountBaseline[]
+
+  @@map("complexes")
+}
+
+// 사용자 — role: 'RESIDENT'(입주민) | 'ADMIN'(관리사무소)
+model User {
+  id            Int              @id @default(autoincrement())
+  email         String           @unique
+  passwordHash  String           @map("password_hash")
+  name          String
+  role          String           @default("RESIDENT")
+  complexId     Int              @map("complex_id")
+  createdAt     DateTime         @default(now()) @map("created_at")
+  complex       Complex          @relation(fields: [complexId], references: [id])
+  vehicles      Vehicle[]
+  visitors      VisitorVehicle[]
+  moveRequests  MoveRequest[]
+  notifications Notification[]
+
+  @@map("users")
+}
+
+// 주민 차량 — 같은 단지 안에서 차량번호는 하나만 등록 가능
+model Vehicle {
+  id             Int                   @id @default(autoincrement())
+  plate          String
+  complexId      Int                   @map("complex_id")
+  ownerId        Int                   @map("owner_id")
+  createdAt      DateTime              @default(now()) @map("created_at")
+  complex        Complex               @relation(fields: [complexId], references: [id])
+  owner          User                  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  doubleParkings DoubleParking[]
+  blockedBy      DoubleParkingTarget[]
+
+  @@unique([complexId, plate])
+  @@map("vehicles")
+}
+
+// 이중주차 등록 — status: 'ACTIVE' | 'COMPLETED'
+model DoubleParking {
+  id             Int                   @id @default(autoincrement())
+  vehicleId      Int                   @map("vehicle_id")
+  locationMemo   String?               @map("location_memo")
+  expectedMoveAt DateTime              @map("expected_move_at")
+  status         String                @default("ACTIVE")
+  createdAt      DateTime              @default(now()) @map("created_at")
+  completedAt    DateTime?             @map("completed_at")
+  vehicle        Vehicle               @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  targets        DoubleParkingTarget[]
+  notifications  Notification[]
+
+  @@map("double_parkings")
+}
+
+// 이중주차 대상 — 이중주차 1건이 막은 차량 1대
+model DoubleParkingTarget {
+  id               Int           @id @default(autoincrement())
+  doubleParkingId  Int           @map("double_parking_id")
+  blockedVehicleId Int           @map("blocked_vehicle_id")
+  identifiedAt     DateTime      @default(now()) @map("identified_at")
+  doubleParking    DoubleParking @relation(fields: [doubleParkingId], references: [id], onDelete: Cascade)
+  blockedVehicle   Vehicle       @relation(fields: [blockedVehicleId], references: [id], onDelete: Cascade)
+  moveRequests     MoveRequest[]
+
+  @@unique([doubleParkingId, blockedVehicleId])
+  @@map("double_parking_targets")
+}
+
+// 이동 요청 — status: 'PENDING' | 'PROPOSED' | 'ACCEPTED' | 'AGREED' | 'DECLINED' | 'CLOSED'
+model MoveRequest {
+  id            Int                 @id @default(autoincrement())
+  targetId      Int                 @map("target_id")
+  requesterId   Int                 @map("requester_id")
+  desiredAt     DateTime            @map("desired_at")
+  message       String              @default("")
+  status        String              @default("PENDING")
+  proposedAt    DateTime?           @map("proposed_at")
+  createdAt     DateTime            @default(now()) @map("created_at")
+  respondedAt   DateTime?           @map("responded_at")
+  target        DoubleParkingTarget @relation(fields: [targetId], references: [id], onDelete: Cascade)
+  requester     User                @relation(fields: [requesterId], references: [id], onDelete: Cascade)
+  notifications Notification[]
+
+  @@map("move_requests")
+}
+
+// 알림 — 이중주차와 이동 요청의 진행 상황을 수신 주민에게 전달
+model Notification {
+  id              Int            @id @default(autoincrement())
+  userId          Int            @map("user_id")
+  type            String
+  message         String
+  doubleParkingId Int?           @map("double_parking_id")
+  moveRequestId   Int?           @map("move_request_id")
+  isRead          Boolean        @default(false) @map("is_read")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doubleParking   DoubleParking? @relation(fields: [doubleParkingId], references: [id], onDelete: SetNull)
+  moveRequest     MoveRequest?   @relation(fields: [moveRequestId], references: [id], onDelete: SetNull)
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
+// 주차 구역 — allowedType: 'ALL'(전체) | 'RESIDENT'(입주민 전용) | 'VISITOR'(방문차량 전용)
+model ParkingZone {
+  id          Int           @id @default(autoincrement())
+  complexId   Int           @map("complex_id")
+  floor       String
+  name        String
+  spaceCount  Int           @map("space_count")
+  allowedType String        @map("allowed_type")
+  complex     Complex       @relation(fields: [complexId], references: [id])
+  closures    ZoneClosure[]
+
+  @@unique([complexId, floor, name])
+  @@map("parking_zones")
+}
+
+// 구역 통제 일정 (청소·공사)
+model ZoneClosure {
+  id        Int         @id @default(autoincrement())
+  zoneId    Int         @map("zone_id")
+  startAt   DateTime    @map("start_at")
+  endAt     DateTime    @map("end_at")
+  reason    String
+  createdAt DateTime    @default(now()) @map("created_at")
+  zone      ParkingZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+
+  @@map("zone_closures")
+}
+
+// 방문차량 등록 — 주요 데이터(등록·조회·수정·삭제)
+model VisitorVehicle {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  plate     String
+  startAt   DateTime @map("start_at")
+  endAt     DateTime @map("end_at")
+  memo      String   @default("")
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("visitor_vehicles")
+}
+
+// 주차 집계 기준 — 집계 시작 시각과 그 시점의 단지 내 차량 수
+model CountBaseline {
+  id           Int            @id @default(autoincrement())
+  complexId    Int            @map("complex_id")
+  startedAt    DateTime       @map("started_at")
+  vehicleCount Int            @map("vehicle_count")
+  createdAt    DateTime       @default(now()) @map("created_at")
+  complex      Complex        @relation(fields: [complexId], references: [id])
+  logs         EntryExitLog[]
+
+  @@map("count_baselines")
+}
+
+// 입·출차 기록 — type: 'IN' | 'OUT'
+model EntryExitLog {
+  id         Int           @id @default(autoincrement())
+  baselineId Int           @map("baseline_id")
+  type       String
+  occurredAt DateTime      @default(now()) @map("occurred_at")
+  baseline   CountBaseline @relation(fields: [baselineId], references: [id], onDelete: Cascade)
+
+  @@map("entry_exit_logs")
+}
