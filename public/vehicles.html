@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- 김명관 / 60220889 — 주민 차량 등록 화면 -->
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>주민 차량 등록 · 아파트 주차장 관리</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header id="nav"></header>
+  <main class="container">
+    <h1>내 차량</h1>
+    <p class="muted">등록한 차량번호가 이중주차 알림의 대상이 됩니다.</p>
+    <form id="form" class="card form-row">
+      <label>차량번호 <input name="plate" placeholder="예: 12가3456" required /></label>
+      <button class="btn">차량 등록</button>
+    </form>
+    <p id="message" class="msg"></p>
+    <div class="table-wrap">
+      <table class="list">
+        <thead><tr><th>차량번호</th><th>등록일</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </main>
+  <script src="/js/common.js"></script>
+  <script src="/js/vehicles.js"></script>
+</body>
+</html>

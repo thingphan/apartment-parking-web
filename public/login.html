@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- 김명관 / 60220889 — 로그인 화면 -->
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>로그인 · 아파트 주차장 관리</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <main class="container narrow">
+    <h1>아파트 주차장 관리</h1>
+    <form id="form" class="card form-col">
+      <label>이메일 <input name="email" type="email" required autocomplete="username" /></label>
+      <label>비밀번호 <input name="password" type="password" required autocomplete="current-password" /></label>
+      <button class="btn">로그인</button>
+    </form>
+    <p id="message" class="msg"></p>
+    <p><a href="/signup.html">회원가입</a></p>
+    <p class="muted">테스트 계정 (비밀번호 pass1234): a@test.com · b@test.com · c@test.com · admin@test.com(관리사무소)</p>
+  </main>
+  <script src="/js/common.js"></script>
+  <script src="/js/login.js"></script>
+</body>
+</html>

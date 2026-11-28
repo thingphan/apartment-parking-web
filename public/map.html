@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- 김명관 / 60220889 — 주차장 지도 화면 -->
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>주차장 지도 · 아파트 주차장 관리</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header id="nav"></header>
+  <main class="container">
+    <h1>주차장 지도</h1>
+    <section class="card">
+      <div id="summary"></div>
+      <div id="adminTools" class="actions" hidden>
+        <button type="button" class="btn secondary" data-log="IN">모의 입차 +1</button>
+        <button type="button" class="btn secondary" data-log="OUT">모의 출차 −1</button>
+      </div>
+    </section>
+    <p id="message" class="msg"></p>
+    <p class="legend">
+      <span><i style="background:#e6e9ed"></i>전체 이용</span>
+      <span><i style="background:#dbe9fb"></i>입주민 전용</span>
+      <span><i style="background:#dff1de"></i>방문차량 전용</span>
+      <span><i style="border:2px solid #c0392b"></i>현재 통제 중</span>
+    </p>
+    <div class="map-layout">
+      <div id="floors" class="map-floors"></div>
+      <aside id="detail" class="card map-detail"><p class="muted">구역을 누르면 상세 정보가 표시됩니다.</p></aside>
+    </div>
+  </main>
+  <script src="/js/common.js"></script>
+  <script src="/js/map.js"></script>
+</body>
+</html>
