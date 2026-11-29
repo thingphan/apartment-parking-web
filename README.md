@@ -12,10 +12,11 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
 ![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?logo=prisma&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-4169E1?logo=postgresql&logoColor=white)
+![Three.js](https://img.shields.io/badge/Three.js-0.187-000000?logo=threedotjs&logoColor=white)
 
 고급웹프로그래밍 2026-2 기말 프로젝트 · 60220889 김명관
 
-<img src="docs/images/home.png" width="860" alt="홈 화면 — 내 차 차단 상태와 단지 주차 현황" />
+<img src="docs/images/home.jpg" width="860" alt="홈 화면 — 아파트 지상 주차장 그림에서 내 차를 막은 차량 확인" />
 
 </div>
 
@@ -62,7 +63,7 @@
 등록되지 않은 번호가 하나라도 있으면 아무것도 저장하지 않고 `404`와 해당 번호 목록을 돌려줍니다.
 
 </td>
-<td width="50%"><img src="docs/images/double-parking.png" alt="이중주차 등록 화면" /></td>
+<td width="50%"><img src="docs/images/double-parking.jpg" alt="이중주차 등록 화면" /></td>
 </tr>
 <tr>
 <td valign="top">
@@ -72,7 +73,7 @@
 합의되면 이동 예정 시각이 바뀌고 함께 막힌 모든 차주에게 새 시각을 알립니다. 응답이 없으면 요청을 취소하고, 예정 시각이 지나면 재알림을 보낼 수 있습니다.
 
 </td>
-<td><img src="docs/images/move-request-agreed.png" alt="이동 요청과 응답을 대화 형태로 보여 주는 화면" /></td>
+<td><img src="docs/images/move-request-agreed.jpg" alt="이동 요청과 응답을 대화 형태로 보여 주는 화면" /></td>
 </tr>
 <tr>
 <td valign="top">
@@ -82,7 +83,7 @@
 입주민 전용 구역은 안내에서 제외합니다.
 
 </td>
-<td><img src="docs/images/visitor-form.png" alt="방문차량 등록과 구역 미리 보기" /></td>
+<td><img src="docs/images/visitor-form.jpg" alt="방문차량 등록과 구역 미리 보기" /></td>
 </tr>
 <tr>
 <td valign="top">
@@ -92,7 +93,7 @@
 관리사무소는 모의 입·출차를 기록해 시연할 수 있습니다.
 
 </td>
-<td><img src="docs/images/map.png" alt="주차장 지도와 추정 여유 면수" /></td>
+<td><img src="docs/images/map.jpg" alt="주차장 지도와 추정 여유 면수" /></td>
 </tr>
 </table>
 
@@ -106,7 +107,7 @@
 # 1. 환경 변수 — .env.example을 복사한 뒤 DATABASE_URL에 Supabase Session pooler 연결 문자열 입력
 cp .env.example .env
 
-# 2. 설치 (postinstall에서 Prisma Client도 함께 생성)
+# 2. 설치 (postinstall에서 Prisma Client 생성, 브라우저용 Three.js 복사)
 npm install
 
 # 3. DB 초기화 → 마이그레이션 → 시드 데이터 입력
@@ -156,23 +157,35 @@ npm run dev
 
 ## 화면
 
+### 홈 — 누가 내 차를 막았는지 한눈에
+
+홈은 화면 전체가 아파트 지상 주차장입니다. 내 차(초록)와 이중주차로 얽힌 차량을 보여 주고, 차나 번호판을 누르면 패널에서 바로 이동 요청·응답·이동 완료를 처리합니다.
+서버에는 실제 주차 좌표가 없으므로, 배치는 **등록된 "누가 누구를 막았는지"를 그린 가상 배치**이고 주변 차량은 장식입니다. 3D를 쓸 수 없는 환경에서는 같은 정보를 차량 목록으로 보여 줍니다.
+
+| 낮 (라이트 모드) | 밤 (다크 모드) |
+|---|---|
+| ![낮 홈](docs/images/home.jpg) | ![밤 홈](docs/images/home-night.jpg) |
+
+### 나머지 화면
+
+모든 화면은 홈의 주차장을 배경으로 하고, 라이트·다크 모드를 지원합니다(프로필 메뉴에서 시스템·라이트·다크 선택).
 메뉴는 데스크톱과 모바일 모두 **홈 · 주차장 · 이중주차 · 방문차량 · 내 차량** 다섯 개입니다.
 관리사무소는 프로필 메뉴에서 단지 이중주차 현황, 구역 통제, 방문차량 조회를 엽니다.
 
 | 로그인 | 이중주차 — 내 차가 막혔어요 | 이동 요청 — 제안받은 시각 |
 |---|---|---|
-| ![로그인](docs/images/login.png) | ![내 차가 막혔어요](docs/images/blocks.png) | ![제안받은 시각](docs/images/move-request-owner.png) |
+| ![로그인](docs/images/login.jpg) | ![내 차가 막혔어요](docs/images/blocks.jpg) | ![제안받은 시각](docs/images/move-request-owner.jpg) |
 | **방문차량 상세 · 구역 안내** | **알림** | **내 차량** |
-| ![방문차량 상세](docs/images/visitor-detail.png) | ![알림](docs/images/notifications.png) | ![내 차량](docs/images/vehicles.png) |
+| ![방문차량 상세](docs/images/visitor-detail.jpg) | ![알림](docs/images/notifications.jpg) | ![내 차량](docs/images/vehicles.jpg) |
 | **관리자 — 단지 이중주차 현황** | **관리자 — 구역 통제** | **관리자 — 방문차량 조회** |
-| ![단지 이중주차 현황](docs/images/admin-double-parking.png) | ![구역 통제](docs/images/admin-closures.png) | ![방문차량 조회](docs/images/admin-visitors.png) |
+| ![단지 이중주차 현황](docs/images/admin-double-parking.jpg) | ![구역 통제](docs/images/admin-closures.jpg) | ![방문차량 조회](docs/images/admin-visitors.jpg) |
 
 <details>
 <summary><b>모바일 화면</b></summary>
 
 | 홈 | 이중주차 | 이동 요청 |
 |---|---|---|
-| <img src="docs/images/mobile-home.png" width="260" alt="모바일 홈" /> | <img src="docs/images/mobile-blocks.png" width="260" alt="모바일 이중주차" /> | <img src="docs/images/mobile-move.png" width="260" alt="모바일 이동 요청" /> |
+| <img src="docs/images/mobile-home.jpg" width="260" alt="모바일 홈" /> | <img src="docs/images/mobile-blocks.jpg" width="260" alt="모바일 이중주차" /> | <img src="docs/images/mobile-move.jpg" width="260" alt="모바일 이동 요청" /> |
 
 </details>
 
@@ -203,8 +216,9 @@ final_project/
 │  ├─ stores/         Prisma 데이터 접근 · 트랜잭션 · 행 잠금
 │  ├─ middlewares/    로그인 · 관리자 확인 · id 검증 · 에러 처리
 │  └─ utils/          차량번호·시각 검증, 알림 문구, 구역 안내·여유 면수 계산
-├─ public/            화면 (HTML · CSS · JS · 폰트 · 아이콘)
-├─ tools/             requests.http 실행기 · 통합 테스트
+├─ public/            화면 (HTML · CSS · JS · 폰트 · 아이콘 · 배경 이미지)
+│  └─ js/             parking-scene · scene-* (홈 3D 장면), home-parking (패널)
+├─ tools/             requests.http 실행기 · 통합 테스트 · Three.js 복사(postinstall)
 ├─ docs/images/       화면 캡처
 └─ requests.http      평가용 요청 98개
 ```
@@ -396,7 +410,8 @@ DB에는 UTC로 저장하고, 날짜 검색과 알림 문구는 한국 시간(As
 <div align="center">
 <sub>
 글꼴 <a href="https://github.com/orioncactus/pretendard">Pretendard</a> (SIL OFL 1.1, <code>public/fonts/OFL-Pretendard.txt</code>) ·
-아이콘 <a href="https://lucide.dev">Lucide</a> 0.468.0 (ISC, <code>public/licenses/lucide.txt</code>)<br />
+아이콘 <a href="https://lucide.dev">Lucide</a> 0.468.0 (ISC, <code>public/licenses/lucide.txt</code>) ·
+3D <a href="https://threejs.org">Three.js</a> 0.187.0 (MIT, 설치 시 <code>public/vendor/three/LICENSE</code>로 복사)<br />
 세션은 서버 메모리에 저장하므로 서버를 다시 시작하면 다시 로그인해야 합니다.
 </sub>
 </div>
