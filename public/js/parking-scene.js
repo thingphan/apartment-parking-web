@@ -225,19 +225,31 @@ export function createParkingScene(container, labelLayer, onSelect, { getInsets,
     points.push(cameraSpace(focus[0].x, 0, AISLE_Z + 2.4));
     const xs = points.map((p) => p.x), ys = points.map((p) => p.y);
     const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-    let ppu = Math.min(safeWidth / (maxX - minX), safeHeight / (maxY - minY)) * 0.96;
+    let cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+    let ppu;
+
+    if (width > 960) {
+      // 넓은 화면: 이중주차로 얽힌 차들(막은 차와 막힌 차)의 한가운데를 남은 영역의 중심에 둠
+      if (items.length) {
+        const cars = items.map((item) => cameraSpace(item.group.position.x, 1.0, item.group.position.z));
+        const middle = (values) => (Math.min(...values) + Math.max(...values)) / 2;
+        cx = middle(cars.map((p) => p.x));
+        cy = middle(cars.map((p) => p.y));
+      }
+      // 그 중심을 기준으로 가장 먼 지점(라벨 포함)까지 들어오는 확대율
+      ppu = Math.min(safeWidth / (Math.max(maxX - cx, cx - minX) * 2), safeHeight / (Math.max(maxY - cy, cy - minY) * 2)) * 0.96;
+    } else {
+      ppu = Math.min(safeWidth / (maxX - minX), safeHeight / (maxY - minY)) * 0.96;
+    }
     // 차만 크게 확대하지 않고 나무·아파트가 함께 보이도록 최대 확대율을 제한
     ppu = Math.min(Math.max(ppu, width < 700 ? 20 : 26), width < 700 ? 37 : 42);
 
-    let cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
     const selected = items.find((item) => item.info.key === selectedKey);
-    if (selected && items.length > 2) {
+    if (width <= 960 && selected && items.length > 2) {
       const point = cameraSpace(selected.group.position.x, 0.8, selected.group.position.z);
       cx += (point.x - cx) * 0.22;
       cy += (point.y - cy) * 0.22;
     }
-    // 넓은 화면에서는 시선을 살짝 위로 올려 뒤쪽 아파트 단지가 보이게 함
-    if (width >= 960) cy += 1.5;
     const safeCenterX = insets.left + safeWidth / 2;
     const safeCenterY = insets.top + safeHeight / 2;
     return { cx, cy, ppu, safeCenterX, safeCenterY };

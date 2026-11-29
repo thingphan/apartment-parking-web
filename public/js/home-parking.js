@@ -70,7 +70,8 @@ async function initParkingHome(user) {
       return { top: header.bottom + 4, left: 6, right: 6, bottom: Math.min(window.innerHeight - box.top + 8, window.innerHeight * 0.69) };
     }
     const collapsed = dock.dataset.state === 'peek';
-    return { top: header.bottom + 14, left: collapsed ? 40 : box.right + 20, right: 36, bottom: collapsed ? 110 : 36 };
+    // 펼침: 카드 오른쪽에 남은 영역의 가운데 / 접음: 화면 전체의 가운데
+    return { top: header.bottom, left: collapsed ? 0 : box.right, right: 0, bottom: 0 };
   }
   new ResizeObserver(() => scene?.refit()).observe(dock);
 
