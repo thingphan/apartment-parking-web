@@ -118,6 +118,8 @@ npm run reset
 npm run dev
 ```
 
+**휴대폰에서 확인** — PC와 같은 Wi-Fi에 연결한 뒤 `http://PC의-IPv4-주소:3000`으로 접속합니다(`ipconfig`로 확인). `http` 접속에서는 브라우저 알림 팝업이 나오지 않으며, 앱 안의 알림은 동작합니다.
+
 | 명령 | 설명 |
 |---|---|
 | `npm run dev` | 개발 서버 (파일 변경 시 자동 재시작) |
@@ -217,7 +219,8 @@ final_project/
 │  ├─ middlewares/    로그인 · 관리자 확인 · id 검증 · 에러 처리
 │  └─ utils/          차량번호·시각 검증, 알림 문구, 구역 안내·여유 면수 계산
 ├─ public/            화면 (HTML · CSS · JS · 폰트 · 아이콘 · 배경 이미지)
-│  └─ js/             parking-scene · scene-* (홈 3D 장면), home-parking (패널)
+│  └─ js/             parking-scene · scene-* (홈 3D 장면), home-parking (패널),
+│                     parking-request-ui (홈·상세 공용 이동 요청 UI)
 ├─ tools/             requests.http 실행기 · 통합 테스트 · Three.js 복사(postinstall)
 ├─ docs/images/       화면 캡처
 └─ requests.http      평가용 요청 98개

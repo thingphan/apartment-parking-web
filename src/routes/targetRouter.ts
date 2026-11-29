@@ -4,6 +4,7 @@ import * as target from '../controllers/targetController.js';
 import { requireLogin } from '../middlewares/requireLogin.js';
 import { validateId } from '../middlewares/validateId.js';
 
+// 이중주차 대상(막힌 차량 1대) — 상세 조회, 이동 요청(고유②), 재알림
 const router = Router();
 router.use(requireLogin);
 

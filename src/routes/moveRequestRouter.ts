@@ -4,6 +4,7 @@ import * as moveRequest from '../controllers/moveRequestController.js';
 import { requireLogin } from '../middlewares/requireLogin.js';
 import { validateId } from '../middlewares/validateId.js';
 
+// 이동 요청에 대한 응답(고유②) — 수락·제안은 이중주차 차주, 동의·거절·취소는 요청자 (Controller에서 확인)
 const router = Router();
 router.use(requireLogin);
 

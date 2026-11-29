@@ -4,6 +4,7 @@ import * as notification from '../controllers/notificationController.js';
 import { requireLogin } from '../middlewares/requireLogin.js';
 import { validateId } from '../middlewares/validateId.js';
 
+// 알림 — 모두 로그인 필요. 본인 알림인지는 Controller에서 확인
 const router = Router();
 router.use(requireLogin);
 
