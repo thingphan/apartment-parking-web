@@ -4,14 +4,15 @@
   "description": "고급웹프로그래밍 기말 프로젝트 — 아파트 주차장 관리 웹",
   "type": "module",
   "scripts": {
-    "postinstall": "prisma generate",
+    "postinstall": "prisma generate && node tools/copy-three.mjs",
     "dev": "tsx watch --env-file=.env src/app.ts",
     "check": "tsc --noEmit",
     "build": "tsc",
     "start": "node --env-file=.env dist/app.js",
     "reset": "prisma migrate reset --force && prisma db seed",
     "test:http": "node tools/run-requests.mjs",
-    "test:parking": "node --env-file=.env tools/test-parking.mjs"
+    "test:parking": "node --env-file=.env tools/test-parking.mjs",
+    "prepare:3d": "node tools/copy-three.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
@@ -19,7 +20,8 @@
     "bcrypt": "^6.0.0",
     "express": "^5.3.0",
     "express-session": "^1.19.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "three": "0.187.0"
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
