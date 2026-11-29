@@ -3,7 +3,9 @@
 async function initParkingHome(user) {
   const panel = $('#parkingPanel');
   const stage = $('#parkingStage');
-  const hudTop = $('#hudTop');
+  const dock = $('#dock');
+  const mobileQuery = window.matchMedia('(max-width: 960px)');
+  const isMobile = () => mobileQuery.matches;
   let cases = [], mode = 'blocked', currentKey = '', selected = '', scene = null;
   let refreshVersion = 0, selectionVersion = 0, panelSignature = '';
   let activeCase = null, sceneCars = [], initialized = false, importStarted = false, dirty = false;
@@ -28,27 +30,49 @@ async function initParkingHome(user) {
     $('#toggleParkingList').setAttribute('aria-expanded', 'true');
   }
 
-  // ── 화면에서 패널·메뉴가 차지하는 영역 — 장면이 차량을 가려지지 않는 곳에 맞춤 ──
-  function insets() {
-    const mobile = window.matchMedia('(max-width: 960px)').matches;
-    const header = $('#appHeader').getBoundingClientRect();
-    const top = hudTop.getBoundingClientRect();
-    const sheet = panel.getBoundingClientRect();
-    if (mobile) {
-      const chips = $('#hudSummary').getBoundingClientRect();
-      return { top: Math.max(chips.bottom, top.bottom) + 4, left: 6, right: 6, bottom: window.innerHeight - sheet.top + 54 };
-    }
-    return { top: header.bottom + 16, left: 40, right: window.innerWidth - sheet.left + 20, bottom: 96 };
+  // ── 패널 상태: peek(한 줄) · half · full (데스크톱은 peek 또는 open) ──
+  function setDock(state) {
+    dock.dataset.state = state;
+    $('#dockHandle').setAttribute('aria-expanded', String(state !== 'peek'));
+  }
+  const openDock = () => { if (dock.dataset.state === 'peek') setDock(isMobile() ? 'half' : 'open'); };
+  setDock(isMobile() ? 'peek' : 'open');
+  mobileQuery.addEventListener('change', () => setDock(isMobile() ? 'peek' : 'open'));
+  $('#dockCollapse').addEventListener('click', () => setDock('peek'));
+
+  // 시트 끌기: 위로 한 단계 펼치고, 아래로 한 단계 접음. 짧게 누르면 접힘 ↔ 절반
+  const STEPS = ['peek', 'half', 'full'];
+  let dragStart = null;
+  for (const grip of [$('#dockHandle'), $('#dockPeek')]) {
+    grip.addEventListener('pointerdown', (event) => {
+      if (event.target.closest('.peek-action, .other-side')) { dragStart = null; return; }
+      dragStart = event.clientY;
+      grip.setPointerCapture(event.pointerId);   // 손가락이 손잡이를 벗어나도 놓는 위치를 알 수 있게 함
+    });
+    grip.addEventListener('pointercancel', () => { dragStart = null; });
+    grip.addEventListener('pointerup', (event) => {
+      if (dragStart === null) return;
+      const moved = dragStart - event.clientY;
+      dragStart = null;
+      if (!isMobile()) { openDock(); return; }
+      const index = STEPS.indexOf(dock.dataset.state);
+      if (Math.abs(moved) < 30) setDock(index === 0 ? 'half' : 'peek');
+      else setDock(STEPS[Math.max(0, Math.min(2, index + (moved > 0 ? 1 : -1)))]);
+    });
   }
 
-  function syncLayoutVariables() {
-    const root = $('.home-stage');
-    root.style.setProperty('--hud-top-bottom', `${hudTop.getBoundingClientRect().bottom}px`);
-    root.style.setProperty('--sheet-top', `${window.innerHeight - panel.getBoundingClientRect().top}px`);
+  // ── 장면이 가려지지 않는 영역 — 카메라가 이 안에 차량을 맞춤 ──
+  function insets() {
+    const header = $('#appHeader').getBoundingClientRect();
+    const box = dock.getBoundingClientRect();
+    if (isMobile()) {
+      // 시트를 끝까지 올려도 장면이 지나치게 작아지지 않게 제한
+      return { top: header.bottom + 4, left: 6, right: 6, bottom: Math.min(window.innerHeight - box.top + 8, window.innerHeight * 0.69) };
+    }
+    const collapsed = dock.dataset.state === 'peek';
+    return { top: header.bottom + 14, left: collapsed ? 40 : box.right + 20, right: 36, bottom: collapsed ? 110 : 36 };
   }
-  const layoutObserver = new ResizeObserver(() => { syncLayoutVariables(); scene?.refit(); });
-  layoutObserver.observe(panel);
-  layoutObserver.observe(hudTop);
+  new ResizeObserver(() => scene?.refit()).observe(dock);
 
   // ── 라벨 · 상태 표시 ────────────────────────────
   function title(item) {
@@ -111,13 +135,62 @@ async function initParkingHome(user) {
     $('#parkingCases').replaceChildren(...(available.length > 1 ? [select] : []));
   }
 
+  // 보고 있지 않은 쪽에 응답할 일이 있으면 알려 줌
+  function otherSideNotice() {
+    const waiting = cases.filter((c) => c.mode !== mode && urgency(c) === 2);
+    if (!waiting.length) return null;
+    const text = waiting[0].mode === 'parker'
+      ? `내가 막은 차에 응답할 요청 ${waiting.length}건` : `확인할 시각 제안 ${waiting.length}건`;
+    return h('button', {
+      type: 'button', class: 'other-side',
+      onclick: () => { mode = waiting[0].mode; currentKey = waiting[0].key; dirty = false; render(); openDock(); },
+    }, icon('message', 17), h('span', {}, text), icon('chevronRight', 16));
+  }
+
+  // 접었을 때의 한 줄: 지금 상황 + 가장 필요한 동작 하나
+  function drawPeek() {
+    const box = $('#dockPeek');
+    $('#otherSide').replaceChildren(...[otherSideNotice()].filter(Boolean));
+    let title, sub, action, overdue = false;
+    const item = activeCase;
+    const expand = (car) => {
+      openDock();
+      if (car) chooseCar(car);
+    };
+    if (!item) {
+      const admin = user.role === 'ADMIN' && !userVehicles.length;
+      title = admin ? '관리사무소 화면' : userVehicles.length ? '지금은 평온해요' : '내 차량을 등록해 주세요';
+      sub = admin ? '단지 현황을 확인하세요' : userVehicles.length ? '등록된 이중주차가 없어요' : '이중주차 알림을 받을 수 있어요';
+      action = h('a', { class: 'peek-action', href: admin ? '/admin-double-parking.html' : userVehicles.length ? '/double-parking.html#form' : '/vehicles.html' },
+        admin ? '현황 보기' : userVehicles.length ? '알리기' : '등록');
+    } else {
+      overdue = isOverdue(item.dp);
+      sub = `${moveCountdown(item.dp.expectedMoveAt)} · ${fmtWhen(item.dp.expectedMoveAt)} 이동 예정`;
+      if (item.mode === 'blocked') {
+        title = `${item.dp.vehicle.plate} 차량이 막고 있어요`;
+        const proposed = item.targets[0].moveRequests[0]?.status === 'PROPOSED';
+        action = h('button', { type: 'button', class: 'peek-action', onclick: () => expand(sceneCars.at(-1)) },
+          proposed ? '제안 확인' : overdue ? '다시 알리기' : '시간 조율');
+      } else {
+        const waiting = sceneCars.find((car) => car.kind === 'target' && car.target?.moveRequests[0]?.status === 'PENDING');
+        title = waiting ? `${waiting.plate} 차주의 이동 요청` : `내 차가 ${item.targets.length}대를 막고 있어요`;
+        action = h('button', { type: 'button', class: 'peek-action', onclick: () => expand(waiting ?? sceneCars.at(-1)) },
+          waiting ? '응답하기' : '수정·완료');
+      }
+    }
+    const notice = otherSideNotice();
+    box.replaceChildren(...[notice, h('div', { class: 'peek-row' },
+      h('div', { class: 'peek-text' }, h('strong', {}, title), h('span', { class: overdue ? 'overdue-note' : '' }, sub)),
+      action)].filter(Boolean));
+  }
+
   // ── 차량 선택 ───────────────────────────────
   function chooseCar(car, open = true) {
     ++selectionVersion;
     selected = car.key;
     dirty = false;
     panelSignature = '';
-    if (open) panel.classList.add('expanded');
+    if (open) { panel.classList.add('expanded'); openDock(); }
     scene?.select(selected);
     document.querySelectorAll('[data-car-key]').forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.carKey === selected)));
     if (car.kind === 'parker-own') renderOwn(current());
@@ -130,11 +203,11 @@ async function initParkingHome(user) {
     panel.setAttribute('aria-busy', 'false');
     const toggle = h('button', {
       type: 'button', class: 'parking-panel-toggle', 'aria-expanded': String(panel.classList.contains('expanded')),
-    }, panel.classList.contains('expanded') ? '접기' : actionLabel);
+    }, panel.classList.contains('expanded') ? '닫기' : actionLabel);
     toggle.addEventListener('click', () => {
       const expanded = panel.classList.toggle('expanded');
       toggle.setAttribute('aria-expanded', String(expanded));
-      toggle.textContent = expanded ? '접기' : actionLabel;
+      toggle.textContent = expanded ? '닫기' : actionLabel;
     });
     return h('div', { class: 'parking-panel-summary' },
       h('div', { class: 'parking-panel-heading' }, h('span', { class: 'stat-label' }, label), toggle),
@@ -253,7 +326,6 @@ async function initParkingHome(user) {
     try {
       const module = await import('/js/parking-scene.js');
       scene = module.createParkingScene(stage, $('#carLabels'), (car) => chooseCar(car), { getInsets: insets, dark: window.AppTheme?.isDark });
-      syncLayoutVariables();
       updateScene();
       $('#sceneLoading').hidden = true;
     } catch (error) {
@@ -294,6 +366,7 @@ async function initParkingHome(user) {
     }, plate(car.plate, 'sm'), h('span', {}, car.own ? '내 차' : '상대 차량'),
     activeCase ? badge(carStatus(car, activeCase).text) : null)));
     updateScene();
+    drawPeek();
     startScene();
     const chosen = sceneCars.find((c) => c.key === selected);
     if (activeCase && chosen) chooseCar(chosen, false);
@@ -341,6 +414,7 @@ async function initParkingHome(user) {
         car.target = activeCase.targets.find((t) => t.id === car.targetId) ?? car.target;
       }
       updateScene();
+      drawPeek();
       if (dirty) { $('#parkingLive').textContent = '주차 상태가 갱신됐어요. 작성한 내용은 유지됩니다.'; return; }
       const car = sceneCars.find((c) => c.key === selected);
       if (car?.kind === 'parker-own') renderOwn(activeCase);
@@ -349,7 +423,6 @@ async function initParkingHome(user) {
     }
   }
 
-  $('#refreshParking').addEventListener('click', () => withLoading($('#refreshParking'), refresh));
   window.addEventListener('new-notification', refresh);
   window.addEventListener('parking-time-tick', refresh);
   window.addEventListener('pageshow', (event) => { if (event.persisted) refresh(); });

@@ -1,4 +1,4 @@
-/* 김명관 / 60220889 — 홈: 화면 전체 주차장과 그 위에 떠 있는 유리 패널 */
+/* 김명관 / 60220889 — 홈: 화면 전체 주차장과 그 위의 패널 하나 */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 body.home-page { overflow: hidden; padding: 0; background: #a9d374; }
@@ -22,46 +22,53 @@ body.home-page .popover { top: 80px; right: 22px; }
 .parking-stage canvas { display: block; width: 100%; height: 100%; }
 .scene-loading { position: absolute; inset: 0; display: grid; place-content: center; padding: 24px; text-align: center; color: var(--text-2); font-size: 15px; }
 
-.hud { position: absolute; z-index: 10; }
-/* 글자가 많은 패널은 유리를 조금 더 불투명하게 해 읽기 쉽게 함 */
-.hud-top.glass, .parking-panel.glass { background: var(--glass-strong); }
+/* ── 패널 하나 (데스크톱: 왼쪽 카드) ── */
+.dock {
+  position: absolute; z-index: 10; top: 86px; left: 16px; width: 360px; max-height: calc(100dvh - 104px);
+  display: flex; flex-direction: column; border-radius: 26px; overflow: hidden;
+}
+.dock.glass { background: var(--glass-strong); }
+.dock-handle { display: none; }
+.dock-peek { display: none; }
+.dock[data-state="peek"] .dock-peek { display: block; }
+.dock[data-state="peek"] .dock-body { display: none; }
+.dock-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.dock-section { flex: 0 0 auto; padding: 14px 18px; }
+.dock-section + .dock-section, .parking-panel, .parking-panel + .dock-section { border-top: 1px solid var(--glass-ring); }
 
-/* ── 왼쪽 위: 상황 전환 ── */
-.hud-top { top: 86px; left: 16px; width: 330px; max-height: calc(100dvh - 190px); overflow-y: auto; padding: 12px 14px; border-radius: 22px; }
-.hud-top-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-.hud-top .complex-label { margin: 0; font-size: 14px; font-weight: 600; }
-.hud-top .icon-btn { width: 32px; height: 32px; }
-.parking-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--glass-bg); }
+.dock-head-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.dock-head .complex-label { margin: 0; font-size: 14px; font-weight: 600; }
+.dock-collapse { border: 0; border-radius: 14px; padding: 4px 12px; background: var(--surface-2); color: var(--text-2); font-size: 12.5px; cursor: pointer; }
+
+.parking-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-2); }
 .parking-modes button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 0 6px; border: 0; border-radius: 11px; background: none; font-size: 13.5px; font-weight: 600; color: var(--text-2); cursor: pointer; }
-.parking-modes button.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 6px rgba(0, 0, 0, .14); }
+.parking-modes button.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 6px rgba(0, 0, 0, .13); }
 .parking-modes button span { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--primary-weak); color: var(--primary); font-size: 12px; line-height: 20px; font-variant-numeric: tabular-nums; }
 .parking-cases:empty { display: none; }
 .parking-cases { margin-top: 8px; }
 .parking-cases select { width: 100%; height: 42px; font-size: 14px; border-radius: 12px; }
-.hud-caption { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 9px; font-size: 11.5px; color: var(--text-3); }
-.hud-caption button { border: 0; background: none; padding: 3px 0; font-size: 12px; font-weight: 600; color: var(--primary); cursor: pointer; white-space: nowrap; }
-.parking-car-list { margin-top: 8px; }
-.parking-car-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; width: 100%; min-height: 46px; padding: 8px 10px; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; font-size: 13px; cursor: pointer; }
-.parking-car-row[aria-pressed="true"] { background: var(--primary-weak); border-radius: 10px; }
-.parking-car-row .badge { margin-left: auto; }
 
-/* ── 오른쪽: 선택한 차량 패널 ── */
-.parking-panel { top: 86px; right: 16px; width: 360px; max-height: calc(100dvh - 180px); overflow-y: auto; border-radius: 24px; overscroll-behavior: contain; }
-.parking-panel-summary { padding: 18px 20px; }
-.parking-panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
-.parking-panel h3 { font-size: 19px; line-height: 1.5; }
-.parking-panel-summary > .icon { margin-bottom: 12px; color: var(--primary); }
-.parking-panel-summary > .btn { margin-top: 14px; }
-.parking-schedule { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-top: 12px; }
-.parking-schedule > span { font-size: 14px; color: var(--text-2); }
-.parking-schedule strong { font-size: 26px; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
-.parking-location { display: flex; align-items: center; gap: 5px; margin-top: 8px; font-size: 13.5px; color: var(--text-2); overflow-wrap: anywhere; }
+/* 보고 있지 않은 쪽에 처리할 일이 있을 때 */
+.other-side { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 8px; padding: 9px 12px; border: 0; border-radius: 12px; background: var(--warning-weak); color: var(--warning); font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+.other-side span { flex: 1; min-width: 0; }
+
+/* 선택한 차량 */
+.parking-panel { flex: 0 0 auto; }
+.parking-panel-summary { padding: 14px 18px; }
+.parking-panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.parking-panel h3 { font-size: 18px; line-height: 1.5; }
+.parking-panel-summary > .icon { margin-bottom: 10px; color: var(--primary); }
+.parking-panel-summary > .btn { margin-top: 12px; }
+.parking-schedule { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; margin-top: 10px; }
+.parking-schedule > span { font-size: 13.5px; color: var(--text-2); }
+.parking-schedule strong { font-size: 24px; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.parking-location { display: flex; align-items: center; gap: 5px; margin-top: 6px; font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
 .parking-panel-toggle { display: inline-flex; align-items: center; min-height: 34px; padding: 4px 14px; border: 0; border-radius: 17px; background: var(--primary); color: var(--on-primary); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .parking-panel.expanded .parking-panel-toggle { background: var(--surface-2); color: var(--text-2); }
 .parking-panel:not(.expanded) .parking-panel-body { display: none; }
-.parking-panel-body { display: flex; flex-direction: column; gap: 12px; padding: 4px 20px 20px; border-top: 1px solid var(--glass-ring); padding-top: 14px; animation: panel-in .18s ease-out; }
+.parking-panel-body { display: flex; flex-direction: column; gap: 12px; padding: 14px 18px 18px; border-top: 1px solid var(--glass-ring); animation: panel-in .18s ease-out; }
 .parking-panel-body .card-title { font-size: 16px; }
-.parking-panel-body .empty { padding: 8px 0 !important; }
+.parking-panel-body .empty { padding: 6px 0 !important; }
 .parking-panel-body .empty-icon { display: none; }
 .parking-panel-body .text-link { align-self: flex-start; }
 .parking-panel-body > .badge { align-self: flex-start; }
@@ -70,16 +77,33 @@ body.home-page .popover { top: 80px; right: 22px; }
 .parking-relation { font-size: 15px; }
 @keyframes panel-in { from { opacity: 0; transform: translateY(6px); } }
 
-/* ── 왼쪽 아래: 요약 · 오른쪽 아래: 바로가기 ── */
-.hud-summary { left: 16px; bottom: 18px; display: flex; flex-wrap: wrap; gap: 8px; max-width: calc(100vw - 480px); }
-.chip-card { display: flex; align-items: center; gap: 9px; min-height: 46px; padding: 8px 16px 8px 10px; border-radius: 23px; font-size: 13.5px; font-weight: 500; }
-.chip-card strong { font-weight: 700; }
-.chip-card small { color: var(--text-2); font-size: 12.5px; margin-left: 4px; }
+/* 단지 여유 · 다가오는 방문 */
+.dock-info { padding-top: 6px; padding-bottom: 6px; }
+.dock-row { display: flex; align-items: center; gap: 10px; min-height: 46px; color: var(--text-3); }
+.dock-row + .dock-row { border-top: 1px solid var(--glass-ring); }
+.dock-row-text { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dock-row-text strong { font-weight: 700; }
+.dock-row-text small { margin-left: 5px; font-size: 12px; color: var(--text-2); }
 .chip-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--primary-weak); color: var(--primary); }
-.hud-actions { right: 16px; bottom: 18px; display: flex; gap: 8px; }
-.hud-actions .btn { min-height: 48px; border-radius: 24px; padding: 10px 20px; box-shadow: var(--glass-shadow); }
-.hud-actions .btn.secondary { color: var(--text); border-color: var(--glass-edge); }
-.hud-actions .btn.secondary:hover { background: var(--glass-strong); }
+
+.dock-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dock-actions .btn { min-height: 44px; padding: 8px 10px; border-radius: 22px; font-size: 13.5px; }
+
+.dock-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; padding-top: 10px; padding-bottom: 12px; font-size: 11.5px; color: var(--text-3); }
+.dock-foot button { border: 0; background: none; padding: 3px 0; font-size: 12px; font-weight: 600; color: var(--primary); cursor: pointer; }
+.parking-car-list { width: 100%; }
+.parking-car-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; width: 100%; min-height: 46px; padding: 8px 6px; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; font-size: 13px; color: var(--text); cursor: pointer; }
+.parking-car-row[aria-pressed="true"] { background: var(--primary-weak); border-radius: 10px; }
+.parking-car-row .badge { margin-left: auto; }
+
+/* 접힌 상태의 한 줄 요약 */
+.peek-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px 14px 18px; cursor: pointer; }
+.peek-text { flex: 1; min-width: 0; }
+.peek-text strong { display: block; font-size: 15px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.peek-text span { display: block; margin-top: 2px; font-size: 13px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.peek-text span.overdue-note { color: var(--danger); margin-top: 2px; }
+.peek-action { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 40px; padding: 6px 18px; border: 0; border-radius: 20px; background: var(--primary); color: var(--on-primary); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.dock-peek .other-side { width: calc(100% - 28px); margin: 10px 14px 0; }
 
 /* ── 차 위의 번호판 라벨 ── */
 .car-labels { position: absolute; inset: 0; pointer-events: none; }
@@ -110,39 +134,46 @@ body.home-page .popover { top: 80px; right: 22px; }
 .parking-stage.unavailable { background: linear-gradient(180deg, #bfe0a0, #94c46b); }
 :root[data-theme="dark"] .parking-stage.unavailable { background: linear-gradient(180deg, #25402f, #17291f); }
 
-/* ── 태블릿 · 모바일: 위에는 상황, 아래에는 올라오는 패널 ── */
+/* ── 태블릿 · 모바일: 아래에서 끌어 올리는 시트 ── */
 @media (max-width: 960px) {
   body.home-page { padding: 0; }
-  body.home-page .app-header { top: calc(8px + env(safe-area-inset-top, 0px)); left: 10px; right: 10px; height: 54px; }
-  body.home-page .header-inner { padding: 0 8px 0 16px; }
-  body.home-page .popover { top: 70px; right: 12px; }
-  .hud-top { top: calc(70px + env(safe-area-inset-top, 0px)); left: 10px; right: 10px; width: auto; max-height: 42dvh; padding: 8px 10px; border-radius: 18px; }
-  .hud-top-head { margin-bottom: 4px; }
-  .hud-top .icon-btn { width: 28px; height: 28px; }
-  .parking-modes button { min-height: 34px; font-size: 13px; }
-  .parking-cases select { height: 38px; font-size: 13px; }
-  .hud-caption { margin-top: 5px; font-size: 11px; }
-  .hud-summary { top: calc(var(--hud-top-bottom, 200px) + 6px); left: 10px; right: 10px; bottom: auto; max-width: none; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .hud-summary::-webkit-scrollbar { display: none; }
-  .chip-card { flex: 0 0 auto; min-height: 38px; padding: 4px 12px 4px 5px; font-size: 12.5px; }
-  .chip-icon { width: 26px; height: 26px; }
-  .chip-card small { display: none; }
-  .parking-panel { top: auto; left: 10px; right: 10px; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); width: auto; max-height: min(58dvh, calc(100dvh - 330px)); border-radius: 22px; }
-  .parking-panel.expanded { max-height: 62dvh; }
-  .parking-panel-summary { padding: 13px 16px; }
-  .parking-panel-heading { margin-bottom: 6px; }
-  .parking-panel h3 { font-size: 17px; }
-  .parking-schedule { margin-top: 7px; }
-  .parking-schedule strong { font-size: 21px; }
-  .parking-location { margin-top: 4px; font-size: 12.5px; }
-  .parking-panel-body { padding: 12px 16px 16px; }
-  .hud-actions { right: 10px; bottom: calc(var(--sheet-top, 190px) + 8px); gap: 8px; }
-  .hud-actions .btn { min-height: 44px; padding: 8px 15px; font-size: 14px; }
-  .hud-actions .btn.secondary span { display: none; }
-  .hud-actions .btn.secondary { padding: 8px 13px; }
+  /* 막대 없이 로고 캡슐과 알림·프로필 캡슐을 따로 띄움 — 사이로 주차장이 보임 */
+  body.home-page .app-header {
+    top: calc(10px + env(safe-area-inset-top, 0px)); left: 10px; right: 10px; height: 48px;
+    background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none;
+  }
+  body.home-page .header-inner { padding: 0; justify-content: space-between; gap: 0; }
+  body.home-page .brand, body.home-page .header-actions {
+    height: 48px; border-radius: 24px; pointer-events: auto;
+    background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-edge); box-shadow: 0 0 0 1px var(--glass-ring), var(--glass-shadow);
+  }
+  body.home-page .brand { gap: 7px; padding: 0 17px 0 13px; }
+  body.home-page .brand-name { font-size: 20px; }
+  body.home-page .brand-symbol { width: 25px; height: 25px; }
+  body.home-page .header-actions { margin-left: 0; gap: 2px; padding: 0 5px; }
+  body.home-page .popover { top: 66px; right: 10px; }
+
+  .dock {
+    top: auto; left: 8px; right: 8px; width: auto; border-radius: 24px;
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px)); max-height: none;
+  }
+  .dock[data-state="half"] { height: 52dvh; }
+  .dock[data-state="full"] { height: calc(100dvh - 160px - env(safe-area-inset-bottom, 0px)); }
+  .dock-handle { display: flex; flex: 0 0 auto; justify-content: center; align-items: center; height: 22px; border: 0; background: none; cursor: grab; touch-action: none; }
+  .dock-handle i { width: 38px; height: 5px; border-radius: 3px; background: var(--line-strong); }
+  .dock-peek { touch-action: none; }
+  .dock-body { flex: 1; }
+  .dock-section { padding: 10px 16px; }
+  .dock-head { padding-top: 0; }
+  .dock-head-row { display: none; }
+  .parking-modes button { min-height: 36px; font-size: 13px; }
+  .parking-panel-summary, .parking-panel-body { padding-left: 16px; padding-right: 16px; }
+  .dock-peek .peek-row { padding: 0 12px 12px 16px; }
+  .dock-peek .other-side { width: calc(100% - 24px); margin: 0 12px 8px; }
   .car-tag { padding: 4px 9px; min-height: 38px; border-radius: 12px; }
   .car-tag-plate { font-size: 12.5px; }
   .car-tag-state { font-size: 11px; }
-  .toast-area { bottom: auto; top: 76px; }
+  .toast-area { bottom: auto; top: 68px; }
 }
 @media (prefers-reduced-motion: reduce) { .parking-panel-body { animation: none; } }

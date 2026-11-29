@@ -24,41 +24,49 @@
       <div id="carLabels" class="car-labels"></div>
     </div>
 
-    <!-- 왼쪽 위: 단지, 상황 전환, 차량 선택 -->
-    <section class="hud hud-top glass" id="hudTop" aria-label="주차 상황 선택">
-      <div class="hud-top-head">
-        <p class="complex-label"><i data-icon="pin" data-size="15"></i><span id="complexName">우리 단지</span></p>
-        <button id="refreshParking" class="icon-btn" type="button" aria-label="주차 상태 새로고침"><i data-icon="clock" data-size="18"></i></button>
+    <!-- 주차장 위의 패널은 하나 — 데스크톱: 왼쪽 카드 / 모바일: 아래에서 끌어 올리는 시트 -->
+    <aside class="dock glass" id="dock" data-state="open" aria-label="내 주차 상황">
+      <button type="button" class="dock-handle" id="dockHandle" aria-label="패널 펼치기 또는 접기"><i></i></button>
+
+      <!-- 접었을 때: 지금 상황 한 줄과 할 일 하나 -->
+      <div class="dock-peek" id="dockPeek"></div>
+
+      <div class="dock-body" id="dockBody">
+        <div class="dock-section dock-head">
+          <div class="dock-head-row">
+            <p class="complex-label"><i data-icon="pin" data-size="15"></i><span id="complexName">우리 단지</span></p>
+            <button type="button" class="dock-collapse" id="dockCollapse">패널 접기</button>
+          </div>
+          <div id="parkingModes" class="parking-modes" aria-label="주차 상황"></div>
+          <div id="parkingCases" class="parking-cases"></div>
+          <div id="otherSide"></div>
+        </div>
+
+        <section id="parkingPanel" class="parking-panel" aria-label="선택한 차량 정보" aria-busy="true">
+          <div class="parking-panel-summary"><div class="skeleton" style="height:110px"></div></div>
+        </section>
+
+        <div class="dock-section dock-info">
+          <a class="dock-row" id="availChip" href="/map.html">
+            <span class="chip-icon"><i data-icon="parking" data-size="18"></i></span><span id="avail" class="dock-row-text">여유 면수 확인 중</span><i data-icon="chevronRight" data-size="16"></i>
+          </a>
+          <a class="dock-row" id="visitChip" href="/visitors.html">
+            <span class="chip-icon"><i data-icon="calendar" data-size="18"></i></span><span id="visitors" class="dock-row-text">방문 일정 확인 중</span><i data-icon="chevronRight" data-size="16"></i>
+          </a>
+        </div>
+
+        <nav class="dock-section dock-actions" aria-label="주차 바로가기">
+          <a class="btn" href="/double-parking.html#form" id="reportButton"><i data-icon="plus" data-size="19"></i><span>이중주차 알리기</span></a>
+          <a class="btn secondary" href="/visitor-form.html" id="quickVisitor"><i data-icon="visitor" data-size="19"></i><span>방문차량 등록</span></a>
+        </nav>
+
+        <div class="dock-section dock-foot">
+          <span>등록된 이중주차 관계를 보여 주는 가상 배치</span>
+          <button type="button" id="toggleParkingList" aria-expanded="false" aria-controls="parkingCarList">차량 목록</button>
+          <div id="parkingCarList" class="parking-car-list" hidden></div>
+        </div>
       </div>
-      <div id="parkingModes" class="parking-modes" aria-label="주차 상황"></div>
-      <div id="parkingCases" class="parking-cases"></div>
-      <div class="hud-caption">
-        <span>등록된 이중주차 관계를 보여 주는 가상 배치</span>
-        <button type="button" id="toggleParkingList" aria-expanded="false" aria-controls="parkingCarList">차량 목록</button>
-      </div>
-      <div id="parkingCarList" class="parking-car-list" hidden></div>
-    </section>
-
-    <!-- 오른쪽(모바일: 아래): 선택한 차량 -->
-    <section id="parkingPanel" class="hud parking-panel glass" aria-label="선택한 차량 정보" aria-busy="true">
-      <div class="parking-panel-summary"><div class="skeleton" style="height:110px"></div></div>
-    </section>
-
-    <!-- 왼쪽 아래: 여유 면수와 다가오는 방문 -->
-    <div class="hud hud-summary" id="hudSummary">
-      <a class="chip-card glass" id="availChip" href="/map.html" aria-label="단지 주차 현황 보기">
-        <span class="chip-icon"><i data-icon="parking" data-size="18"></i></span><span id="avail">여유 면수 확인 중</span>
-      </a>
-      <a class="chip-card glass" id="visitChip" href="/visitors.html">
-        <span class="chip-icon"><i data-icon="calendar" data-size="18"></i></span><span id="visitors">방문 일정 확인 중</span>
-      </a>
-    </div>
-
-    <!-- 오른쪽 아래: 바로가기 -->
-    <nav class="hud hud-actions" aria-label="주차 바로가기">
-      <a class="btn secondary glass" href="/visitor-form.html" id="quickVisitor"><i data-icon="visitor" data-size="19"></i><span>방문차량 등록</span></a>
-      <a class="btn" href="/double-parking.html#form" id="reportButton"><i data-icon="plus" data-size="19"></i><span>이중주차 알리기</span></a>
-    </nav>
+    </aside>
 
     <p id="parkingLive" class="sr-only" role="status"></p>
   </main>
