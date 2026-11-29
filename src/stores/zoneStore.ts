@@ -1,6 +1,12 @@
 // 김명관 / 60220889
 // zoneStore — 주차 구역과 구역 통제 일정
 import { prisma } from '../db.js';
+import type { Prisma } from '../generated/prisma/client.js';
+import { lockZone } from './parkingLock.js';
+import { TX_OPTIONS } from './transaction.js';
+import { ConflictError } from '../utils/conflict.js';
+
+export const CLOSURE_OVERLAP_MESSAGE = '같은 시간대에 이미 통제 일정이 있음';
 
 // 단지의 구역 목록 + 지금 진행 중인 통제
 export function findZonesWithCurrentClosure(complexId: number, now: Date) {
@@ -56,9 +62,9 @@ export function findClosureById(id: number) {
 }
 
 export async function hasClosureOverlap(
-  zoneId: number, startAt: Date, endAt: Date,
+  zoneId: number, startAt: Date, endAt: Date, db: Prisma.TransactionClient = prisma,
 ): Promise<boolean> {
-  const count = await prisma.zoneClosure.count({
+  const count = await db.zoneClosure.count({
     where: { zoneId, startAt: { lt: endAt }, endAt: { gt: startAt } },
   });
   return count > 0;
@@ -67,7 +73,14 @@ export async function hasClosureOverlap(
 export function createClosure(data: {
   zoneId: number; startAt: Date; endAt: Date; reason: string;
 }) {
-  return prisma.zoneClosure.create({ data });
+  // 구역 행을 잠그고 다시 확인한 뒤 저장 — 동시 등록 중 하나만 성공
+  return prisma.$transaction(async (tx) => {
+    await lockZone(tx, data.zoneId);
+    if (await hasClosureOverlap(data.zoneId, data.startAt, data.endAt, tx)) {
+      throw new ConflictError(CLOSURE_OVERLAP_MESSAGE);
+    }
+    return tx.zoneClosure.create({ data });
+  }, TX_OPTIONS);
 }
 
 export async function removeClosure(id: number): Promise<void> {

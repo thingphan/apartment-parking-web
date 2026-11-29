@@ -35,7 +35,7 @@ async function guideFor(complexId: number, startAt: Date, endAt: Date) {
 }
 
 function sendOverlap(res: Response): void {
-  res.status(409).json({ message: '같은 차량의 방문 기간이 겹치는 등록이 있음' });
+  res.status(409).json({ message: store.OVERLAP_MESSAGE });
 }
 
 // ── 요청 처리 함수 ────────────────────────────────────
@@ -124,7 +124,7 @@ export const create: RequestHandler<{}, unknown, VisitorBody | undefined> =
     }
     // 저장과 구역 안내 계산은 서로 관계없으므로 동시에 실행 (원격 DB 대기 시간 단축)
     const [visitor, zoneGuide] = await Promise.all([
-      store.create(userId, { plate, startAt, endAt, memo }),
+      store.create(userId, complexId, { plate, startAt, endAt, memo }),
       guideFor(complexId, startAt, endAt),
     ]);
     res.status(201).json({ ...visitor, zoneGuide });
@@ -212,7 +212,7 @@ export const update: RequestHandler<IdParams, unknown, VisitorBody | undefined> 
     }
 
     const [updated, zoneGuide] = await Promise.all([
-      store.update(id, next),
+      store.update(id, complexId, next),
       guideFor(complexId, next.startAt, next.endAt),
     ]);
     res.json({ ...updated, zoneGuide });

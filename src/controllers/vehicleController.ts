@@ -38,7 +38,7 @@ export const remove: RequestHandler<IdParams> = async (req, res) => {
   }
   // 삭제하면 이중주차 기록이 함께 지워지므로 이동이 끝나기 전에는 거부
   if (await store.hasActiveDoubleParking(vehicle.id)) {
-    res.status(409).json({ message: '진행 중인 이중주차에 연결된 차량은 삭제할 수 없음' });
+    res.status(409).json({ message: store.IN_USE_MESSAGE });
     return;
   }
   await store.remove(vehicle.id);

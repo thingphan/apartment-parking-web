@@ -95,7 +95,7 @@ export const createClosure: RequestHandler<IdParams, unknown, ClosureBody | unde
       return;
     }
     if (await store.hasClosureOverlap(zoneId, startAt, endAt)) {
-      res.status(409).json({ message: '같은 시간대에 이미 통제 일정이 있음' });
+      res.status(409).json({ message: store.CLOSURE_OVERLAP_MESSAGE });
       return;
     }
     res.status(201).json(await store.createClosure({ zoneId, startAt, endAt, reason }));

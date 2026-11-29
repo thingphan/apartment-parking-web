@@ -6,7 +6,8 @@ import * as notifications from './notificationStore.js';
 import { TX_OPTIONS } from './transaction.js';
 import { doubleParked, moved, timeChanged, moveReminder } from '../utils/notifyText.js';
 import { OPEN_REQUEST_STATUSES } from '../types.js';
-import { lockActiveParking } from './parkingLock.js';
+import { lockActiveParking, lockVehicle } from './parkingLock.js';
+import { ConflictError } from '../utils/conflict.js';
 
 // 상세 응답에 필요한 관계 — 이중주차한 차량, 막힌 차량과 소유주, 대상별 이동 요청
 const detailInclude = {
@@ -39,6 +40,13 @@ export async function createWithTargets(input: {
   locationMemo: string | null;
 }) {
   const id = await prisma.$transaction(async (tx) => {
+    // 같은 차량의 등록이 동시에 들어와도 하나만 저장 — Controller의 확인 뒤에 끼어든 요청을 여기서 거부
+    // 막힌 차량까지 잠가, 등록 도중 관련 차량이 삭제되지 않게 함 (id 순서로 잠가 교착 방지)
+    const vehicleIds = [input.vehicle.id, ...input.blockedVehicles.map((v) => v.id)].sort((a, b) => a - b);
+    for (const vehicleId of vehicleIds) await lockVehicle(tx, vehicleId);
+    if (await tx.doubleParking.count({ where: { vehicleId: input.vehicle.id, status: 'ACTIVE' } })) {
+      throw new ConflictError('이미 이동 완료되지 않은 이중주차가 있음');
+    }
     const created = await tx.doubleParking.create({
       data: {
         vehicleId: input.vehicle.id,

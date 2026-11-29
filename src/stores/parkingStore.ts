@@ -3,6 +3,11 @@
 import { prisma } from '../db.js';
 import { calcAvailability } from '../utils/availability.js';
 import type { LogType } from '../types.js';
+import { lockBaseline } from './parkingLock.js';
+import { TX_OPTIONS } from './transaction.js';
+import { ConflictError } from '../utils/conflict.js';
+
+export const NO_VEHICLE_MESSAGE = '추정 차량 수가 0이라 출차를 기록할 수 없음';
 
 // 단지의 가장 최근 집계 기준
 export function findLatestBaseline(complexId: number) {
@@ -55,7 +60,18 @@ export async function getAvailability(complexId: number, now: Date) {
 }
 
 export function createLog(baselineId: number, type: LogType, occurredAt: Date) {
-  return prisma.entryExitLog.create({ data: { baselineId, type, occurredAt } });
+  const data = { baselineId, type, occurredAt };
+  if (type === 'IN') return prisma.entryExitLog.create({ data });
+  // 출차는 추정 차량 수가 음수가 되면 안 되므로, 집계 기준을 잠그고 남은 수를 다시 확인한 뒤 저장
+  return prisma.$transaction(async (tx) => {
+    await lockBaseline(tx, baselineId);
+    const baseline = await tx.countBaseline.findUniqueOrThrow({ where: { id: baselineId } });
+    const period = { gte: baseline.startedAt };
+    const inCount = await tx.entryExitLog.count({ where: { baselineId, type: 'IN', occurredAt: period } });
+    const outCount = await tx.entryExitLog.count({ where: { baselineId, type: 'OUT', occurredAt: period } });
+    if (baseline.vehicleCount + inCount - outCount <= 0) throw new ConflictError(NO_VEHICLE_MESSAGE);
+    return tx.entryExitLog.create({ data });
+  }, TX_OPTIONS);
 }
 
 export function createBaseline(complexId: number, vehicleCount: number, startedAt: Date) {

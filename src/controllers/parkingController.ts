@@ -38,7 +38,7 @@ export const createLog: RequestHandler<{}, unknown, LogBody | undefined> =
     }
     // 추정 차량 수가 음수가 되는 기록은 거부
     if (type === 'OUT' && current.estimatedVehicles <= 0) {
-      res.status(409).json({ message: '추정 차량 수가 0이라 출차를 기록할 수 없음' });
+      res.status(409).json({ message: store.NO_VEHICLE_MESSAGE });
       return;
     }
     const log = await store.createLog(current.baselineId, type, now);
