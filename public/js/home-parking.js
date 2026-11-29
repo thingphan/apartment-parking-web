@@ -216,7 +216,7 @@ async function initParkingHome(user) {
       item ? h('div', { class: 'parking-schedule' },
         h('span', {}, `${fmtWhen(item.dp.expectedMoveAt)} 이동 예정`),
         h('strong', { class: isOverdue(item.dp) ? 'overdue-note' : '', 'data-countdown': item.dp.expectedMoveAt }, moveCountdown(item.dp.expectedMoveAt))) : null,
-      item?.dp.locationMemo ? h('p', { class: 'parking-location' }, icon('pin', 15), item.dp.locationMemo) : null);
+      item?.dp.locationMemo ? h('p', { class: 'parking-location' }, icon('pin', 15), h('span', { class: 'parking-location-text' }, item.dp.locationMemo)) : null);
   }
 
   function renderEmpty() {

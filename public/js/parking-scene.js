@@ -288,7 +288,12 @@ export function createParkingScene(container, labelLayer, onSelect, { getInsets,
   function placeLabels() {
     for (const { group, label, info } of items) {
       const point = new THREE.Vector3(group.position.x, info.type === 'van' ? 3.0 : 2.6, group.position.z).project(camera);
-      label.style.transform = `translate(-50%, -100%) translate(${(point.x * 0.5 + 0.5) * width}px, ${(-point.y * 0.5 + 0.5) * height}px)`;
+      const x = (point.x * 0.5 + 0.5) * width;
+      // 차가 화면 안에 있는데 라벨이 가장자리를 넘으면 안쪽으로 당기고, 꼬리표는 차를 계속 가리키게 함
+      const half = label.offsetWidth / 2;
+      const inside = x >= 0 && x <= width ? Math.min(Math.max(x, half + 4), width - half - 4) : x;
+      label.style.setProperty('--tail', `${Math.max(-half + 12, Math.min(half - 12, x - inside))}px`);
+      label.style.transform = `translate(-50%, -100%) translate(${inside}px, ${(-point.y * 0.5 + 0.5) * height}px)`;
     }
   }
   function render(now) {
