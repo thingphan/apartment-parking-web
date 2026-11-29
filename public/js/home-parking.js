@@ -395,6 +395,7 @@ async function initParkingHome(user) {
       ...responses[1].data.filter((d) => d.status === 'ACTIVE').map((d) => ({ key: `parker:${d.id}`, mode: 'parker', dp: d, own: d.vehicle, targets: d.targets })),
     ];
     next.sort((a, b) => urgency(b) - urgency(a));
+    const wasEmpty = cases.length === 0;
     cases = next;
     // 화면에 보여 주는 상황이 그대로인지 비교 — 다른 상황이 추가되거나 목록 순서만 바뀐 것은 다시 그리지 않음
     const shape = (item) => (item ? `${item.key}|${item.targets.map((t) => t.id).sort((a, b) => a - b)}` : '');
@@ -406,6 +407,8 @@ async function initParkingHome(user) {
       render();
       return;
     }
+    // 아무 상황도 없다가 생기면 바로 보여 줌 (보던 탭과 다른 쪽이어도)
+    if (wasEmpty && cases.length) { mode = cases[0].mode; currentKey = cases[0].key; }
     if (!current()) currentKey = cases.find((c) => c.mode === mode)?.key ?? '';
     if (shape(current()) !== shape(activeCase)) {
       dirty = false;
@@ -415,7 +418,8 @@ async function initParkingHome(user) {
       drawControls();
       // 차량 객체의 요청 정보를 최신 값으로 바꿔 라벨에 반영
       for (const car of sceneCars) {
-        car.target = activeCase.targets.find((t) => t.id === car.targetId) ?? car.target;
+        // 진행 중인 상황이 없으면(내 차만 보이는 상태) activeCase가 없음
+        car.target = activeCase?.targets.find((t) => t.id === car.targetId) ?? car.target;
       }
       updateScene();
       drawPeek();

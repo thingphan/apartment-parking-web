@@ -504,6 +504,7 @@ let checking = false;
 
 let checkAgain = false;
 let seenNoticeId = null;   // 이 탭의 화면에 반영한 가장 최근 알림 id
+let announcedId = null;    // 이 탭에서 토스트·팝업 처리를 끝낸 가장 최근 알림 id
 async function checkNotifications() {
   if (!currentUser) return;
   // 확인하는 중에 온 신호는 버리지 않고, 끝난 뒤 한 번 더 확인
@@ -519,24 +520,36 @@ async function checkNotifications() {
       badgeEl.hidden = count === 0;
     }
 
-    // localStorage 값은 같은 브라우저의 모든 탭이 함께 쓰므로 "팝업을 이미 띄운 알림"에만 사용
+    // localStorage: 같은 브라우저의 모든 탭이 함께 쓰는 값 — "토스트·팝업으로 알려 준" 마지막 알림 id
     const key = `lastNotifiedId:${currentUser.id}`;
-    const stored = readStorage(key);
-    // 처음 접속했거나 DB를 초기화한 경우에는 지난 알림을 팝업으로 띄우지 않음
-    const poppedId = stored === null || latestId < Number(stored) ? latestId : Number(stored);
-    writeStorage(key, String(latestId));
+    const readNotified = () => {
+      const stored = readStorage(key);
+      // 처음 접속했거나 DB를 초기화한 경우에는 지난 알림을 띄우지 않음
+      return stored === null || latestId < Number(stored) ? latestId : Number(stored);
+    };
+    if (announcedId === null) {
+      announcedId = readNotified();
+      seenNoticeId = announcedId;
+    }
 
-    // 화면 갱신 여부는 탭마다 따로 기억 — 다른 탭이 먼저 확인했어도 이 화면은 갱신해야 함
-    if (seenNoticeId === null) seenNoticeId = poppedId;
-    if (latestId === seenNoticeId) return;
-    const since = seenNoticeId;
-    seenNoticeId = latestId;
-    window.dispatchEvent(new Event('new-notification'));
-    if (latestId < since) return;   // 알림이 줄어든 경우(DB 초기화)는 화면만 갱신
+    // ① 화면 갱신 — 탭마다 따로 기억 (다른 탭이 먼저 확인했어도 이 화면은 갱신해야 함)
+    if (latestId !== seenNoticeId) {
+      seenNoticeId = latestId;
+      window.dispatchEvent(new Event('new-notification'));
+    }
 
+    // ② 토스트·팝업 — 내용을 가져오는 데 성공한 뒤에만 "알려 줌"으로 기록
+    if (latestId <= announcedId) {
+      announcedId = latestId;
+      writeStorage(key, String(latestId));
+      return;
+    }
     const fresh = await api('/notifications?unread=true');
-    if (!fresh.ok) return;
-    const newOnes = fresh.data.filter((n) => n.id > since);
+    if (!fresh.ok) return;   // 다음 확인(새 신호 또는 20초 뒤)에서 다시 시도
+    const newOnes = fresh.data.filter((n) => n.id > announcedId);
+    const poppedId = readNotified();   // 그사이 다른 탭이 이미 띄운 팝업은 제외
+    announcedId = latestId;
+    writeStorage(key, String(latestId));
     if (newOnes[0]) toast(newOnes[0].message);
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     for (const notice of newOnes.filter((n) => n.id > poppedId)) {
