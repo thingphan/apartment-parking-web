@@ -12,6 +12,8 @@ function guidePlaceholder() {
 
 // 방문 시간이 바뀔 때마다 이용 가능한 구역을 미리 보여 줌
 async function preview() {
+  // 값이 비었거나 잘못된 경우에도 번호를 올려, 늦게 도착한 이전 응답이 화면을 덮지 못하게 함
+  const sequence = ++previewSequence;
   if (!startAt.value || !endAt.value) {
     guidePlaceholder();
     return;
@@ -20,7 +22,6 @@ async function preview() {
     guideBox.replaceChildren(h('div', { class: 'alert' }, icon('info', 18), h('span', {}, '종료 시각이 시작 시각보다 늦어야 해요.')));
     return;
   }
-  const sequence = ++previewSequence;
   guideBox.replaceChildren(h('div', { class: 'skeleton', style: 'height:160px' }));
   const params = new URLSearchParams({ startAt: localInputToIso(startAt.value), endAt: localInputToIso(endAt.value) });
   const result = await api(`/zones/guide?${params}`);

@@ -204,7 +204,7 @@ function timeChips(input, presets, onPick) {
       type: 'button', class: 'chip',
       onclick: () => {
         input.value = dateToLocalInput(preset.at());
-        input.dispatchEvent(new Event('change'));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
         wrap.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c === chip));
         onPick?.();
       },
@@ -502,6 +502,7 @@ function writeStorage(key, value) {
 let currentUser = null;
 let checking = false;
 
+let seenNoticeId = null;   // 이 탭의 화면에 반영한 가장 최근 알림 id
 async function checkNotifications() {
   if (checking || !currentUser) return;
   checking = true;
@@ -515,23 +516,27 @@ async function checkNotifications() {
       badgeEl.hidden = count === 0;
     }
 
+    // localStorage 값은 같은 브라우저의 모든 탭이 함께 쓰므로 "팝업을 이미 띄운 알림"에만 사용
     const key = `lastNotifiedId:${currentUser.id}`;
     const stored = readStorage(key);
-    // 처음 접속했거나 DB를 초기화한 경우에는 기준값만 저장 (지난 알림을 팝업으로 띄우지 않음)
-    if (stored === null || latestId < Number(stored)) {
-      writeStorage(key, String(latestId));
-      return;
-    }
-    if (latestId === Number(stored)) return;
+    // 처음 접속했거나 DB를 초기화한 경우에는 지난 알림을 팝업으로 띄우지 않음
+    const poppedId = stored === null || latestId < Number(stored) ? latestId : Number(stored);
     writeStorage(key, String(latestId));
+
+    // 화면 갱신 여부는 탭마다 따로 기억 — 다른 탭이 먼저 확인했어도 이 화면은 갱신해야 함
+    if (seenNoticeId === null) seenNoticeId = poppedId;
+    if (latestId === seenNoticeId) return;
+    const since = seenNoticeId;
+    seenNoticeId = latestId;
     window.dispatchEvent(new Event('new-notification'));
+    if (latestId < since) return;   // 알림이 줄어든 경우(DB 초기화)는 화면만 갱신
 
     const fresh = await api('/notifications?unread=true');
     if (!fresh.ok) return;
-    const newOnes = fresh.data.filter((n) => n.id > Number(stored));
+    const newOnes = fresh.data.filter((n) => n.id > since);
     if (newOnes[0]) toast(newOnes[0].message);
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
-    for (const notice of newOnes) {
+    for (const notice of newOnes.filter((n) => n.id > poppedId)) {
       const popup = new Notification(BRAND, { body: notice.message, tag: `n${notice.id}` });
       popup.onclick = () => {
         window.focus();

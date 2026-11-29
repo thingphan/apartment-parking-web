@@ -12,7 +12,8 @@ async function initParkingHome(user) {
   let userVehicles = [];
   const requestUI = ParkingRequestUI.create({ onChange: async () => { dirty = false; await refresh(); } });
 
-  panel.addEventListener('input', () => { dirty = true; });
+  // 직접 입력과 시간 선택 버튼(change) 모두 "작성 중"으로 봄
+  for (const type of ['input', 'change']) panel.addEventListener(type, () => { dirty = true; });
   stage.addEventListener('scene-unavailable', showFallback);
   $('#toggleParkingList').addEventListener('click', () => {
     const list = $('#parkingCarList');
@@ -394,17 +395,19 @@ async function initParkingHome(user) {
       ...responses[1].data.filter((d) => d.status === 'ACTIVE').map((d) => ({ key: `parker:${d.id}`, mode: 'parker', dp: d, own: d.vehicle, targets: d.targets })),
     ];
     next.sort((a, b) => urgency(b) - urgency(a));
-    const structure = (items) => JSON.stringify(items.map((c) => [c.key, c.targets.map((t) => t.id)]));
-    const changed = structure(next) !== structure(cases);
     cases = next;
+    // 화면에 보여 주는 상황이 그대로인지 비교 — 다른 상황이 추가되거나 목록 순서만 바뀐 것은 다시 그리지 않음
+    const shape = (item) => (item ? `${item.key}|${item.targets.map((t) => t.id).sort((a, b) => a - b)}` : '');
 
     if (!initialized) {
       mode = cases[0]?.mode ?? 'blocked';
       currentKey = cases[0]?.key ?? '';
       initialized = true;
       render();
-    } else if (changed || !current()) {
-      if (!current()) currentKey = cases.find((c) => c.mode === mode)?.key ?? '';
+      return;
+    }
+    if (!current()) currentKey = cases.find((c) => c.mode === mode)?.key ?? '';
+    if (shape(current()) !== shape(activeCase)) {
       dirty = false;
       render();
     } else {
@@ -416,11 +419,11 @@ async function initParkingHome(user) {
       }
       updateScene();
       drawPeek();
+      document.querySelectorAll('[data-countdown]').forEach((el) => { el.textContent = moveCountdown(el.dataset.countdown); });
       if (dirty) { $('#parkingLive').textContent = '주차 상태가 갱신됐어요. 작성한 내용은 유지됩니다.'; return; }
       const car = sceneCars.find((c) => c.key === selected);
       if (car?.kind === 'parker-own') renderOwn(activeCase);
       else if (car?.targetId) await loadTarget(car.targetId, true);
-      document.querySelectorAll('[data-countdown]').forEach((el) => { el.textContent = moveCountdown(el.dataset.countdown); });
     }
   }
 

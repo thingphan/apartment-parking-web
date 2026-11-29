@@ -45,7 +45,13 @@ async function load() {
   threadBox.replaceChildren(...buildThread(target));
   // 조건에 따라 null인 항목은 빼고 넣음 (replaceChildren은 null을 "null" 글자로 표시함)
   summaryBox.replaceChildren(...summaryView(target).filter(Boolean));
+  // 입력하던 값이 있으면 다시 그린 입력칸에 그대로 옮김
+  const typed = [...actionBox.querySelectorAll('input')].filter((input) => input.id && input.value).map((input) => [input.id, input.value]);
   actionBox.replaceChildren(h('div', { class: 'card-body' }, ...actionView(target)));
+  for (const [inputId, value] of typed) {
+    const input = actionBox.querySelector(`#${inputId}`);
+    if (input) input.value = value;
+  }
 }
 
 initPage();
