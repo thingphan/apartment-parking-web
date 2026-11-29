@@ -522,14 +522,16 @@ async function checkNotifications() {
 
     // localStorage: 같은 브라우저의 모든 탭이 함께 쓰는 값 — "토스트·팝업으로 알려 준" 마지막 알림 id
     const key = `lastNotifiedId:${currentUser.id}`;
-    const readNotified = () => {
+    // upTo: 이 탭이 서버에 있다고 확인한 가장 큰 알림 id. 저장값이 이보다 크면 DB 초기화 등으로 보고 upTo를 사용
+    const readNotified = (upTo) => {
       const stored = readStorage(key);
-      // 처음 접속했거나 DB를 초기화한 경우에는 지난 알림을 띄우지 않음
-      return stored === null || latestId < Number(stored) ? latestId : Number(stored);
+      return stored === null || upTo < Number(stored) ? upTo : Number(stored);
     };
     if (announcedId === null) {
-      announcedId = readNotified();
+      // 처음 접속했거나 DB를 초기화한 경우에는 지난 알림을 띄우지 않고 지금 번호를 기준으로 저장
+      announcedId = readNotified(latestId);
       seenNoticeId = announcedId;
+      writeStorage(key, String(announcedId));
     }
 
     // ① 화면 갱신 — 탭마다 따로 기억 (다른 탭이 먼저 확인했어도 이 화면은 갱신해야 함)
@@ -540,16 +542,20 @@ async function checkNotifications() {
 
     // ② 토스트·팝업 — 내용을 가져오는 데 성공한 뒤에만 "알려 줌"으로 기록
     if (latestId <= announcedId) {
+      // 이 탭이 본 번호보다 작아진 경우(DB 초기화)에만 저장값을 낮춤 — 다른 탭이 앞서 기록한 값은 그대로 둠
+      if (latestId < announcedId) writeStorage(key, String(latestId));
       announcedId = latestId;
-      writeStorage(key, String(latestId));
       return;
     }
     const fresh = await api('/notifications?unread=true');
     if (!fresh.ok) return;   // 다음 확인(새 신호 또는 20초 뒤)에서 다시 시도
     const newOnes = fresh.data.filter((n) => n.id > announcedId);
-    const poppedId = readNotified();   // 그사이 다른 탭이 이미 띄운 팝업은 제외
-    announcedId = latestId;
-    writeStorage(key, String(latestId));
+    // 개수를 확인한 뒤 내용을 가져오는 사이에 생긴 알림도 목록에 들어올 수 있으므로,
+    // 실제로 보여 주는 알림의 id까지 "알려 줌"으로 기록해야 다음 확인에서 다시 띄우지 않음
+    const shownUpTo = Math.max(latestId, ...newOnes.map((n) => n.id));
+    const poppedId = readNotified(shownUpTo);   // 그사이 다른 탭이 이미 띄운 팝업은 제외
+    announcedId = shownUpTo;
+    writeStorage(key, String(Math.max(shownUpTo, poppedId)));
     if (newOnes[0]) toast(newOnes[0].message);
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     for (const notice of newOnes.filter((n) => n.id > poppedId)) {
