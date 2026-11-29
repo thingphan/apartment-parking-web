@@ -9,60 +9,6 @@ function moveCountdown(expectedMoveAt) {
   return remaining > 0 ? duration : `${duration} 지남`;
 }
 
-async function loadBanner() {
-  const result = await api('/double-parkings/blocked');
-  const box = $('#banner');
-  if (!result.ok) {
-    box.replaceChildren(h('div', { class: 'status-card' }, emptyState('info', '내 차 소식을 불러오지 못했어요', errorText(result))));
-    return;
-  }
-  const blocked = result.data;
-  if (!blocked.length) {
-    box.replaceChildren(h('div', { class: 'status-card clear' },
-      h('div', { class: 'clear-status' }, icon('check', 22), h('h3', {}, '내 차를 막은 차량이 없어요')),
-      h('a', { class: 'text-link', href: '/vehicles.html' }, '내 차량', icon('chevronRight', 16))));
-    return;
-  }
-  const first = blocked[0];
-  const dp = first.doubleParking;
-  const latest = first.moveRequests[0];
-  const pending = latest?.status === 'PENDING';
-  const proposed = latest?.status === 'PROPOSED';
-  const agreed = latest?.status === 'AGREED' || latest?.status === 'ACCEPTED';
-  const overdue = isOverdue(dp);
-  const cta = overdue ? '상태 확인' : proposed ? '제안 확인' : pending || agreed ? '요청 보기' : '이동 요청';
-  box.replaceChildren(h('article', { class: 'status-card blocked' },
-    h('div', { class: 'status-topline' }, h('span', { class: 'status-caption' }, icon('car', 18), `내 차 ${first.blockedVehicle.plate}`),
-      overdue ? badge('예정 시각 지남', 'danger') : proposed ? badge('새 제안', 'warning') : pending ? badge('응답 대기', 'warning') : agreed ? badge('시간 확정', 'success') : badge('확인 필요', 'warning')),
-    h('h3', {}, '내 차 앞에 이중주차가 있어요'),
-    h('div', { class: 'status-body' },
-      h('div', { class: 'status-vehicle' },
-        h('div', { class: 'blocking-car' }, plate(dp.vehicle.plate)),
-        dp.locationMemo ? h('p', { class: 'status-location' }, icon('pin', 14), dp.locationMemo) : null),
-      h('div', { class: 'move-countdown' },
-        h('span', { class: 'countdown-label' }, overdue ? '예정 시각 초과' : '이동 예정까지'),
-        h('strong', { class: `countdown-value${overdue ? ' overdue' : ''}` }, moveCountdown(dp.expectedMoveAt)))),
-    h('div', { class: 'status-bottom' },
-      h('span', { class: 'status-schedule' }, icon('clock', 15), `${fmtWhen(dp.expectedMoveAt)} 이동 예정`),
-      h('a', { class: 'btn', href: `/move-request.html?targetId=${first.id}` }, cta)),
-    blocked.length > 1 ? h('a', { class: 'status-extra', href: '/blocks.html' }, `막고 있는 차량 ${blocked.length - 1}대 더 보기`, icon('chevronRight', 16)) : null));
-}
-
-// 내가 이중주차한 뒤 받은 요청도 홈에서 확인.
-async function loadPendingRequests() {
-  const result = await api('/double-parkings/mine');
-  const box = $('#pendingRequests');
-  if (!result.ok) return;
-  const requests = result.data.filter((item) => item.status === 'ACTIVE').flatMap((item) =>
-    item.targets.filter((target) => target.moveRequests[0]?.status === 'PENDING'));
-  box.hidden = requests.length === 0;
-  box.replaceChildren(...requests.map((target) => h('a', {
-    class: 'pending-request', href: `/move-request.html?targetId=${target.id}`,
-  }, icon('message', 20), h('span', {}, h('strong', {}, `${target.blockedVehicle.plate} 차주의 이동 요청`),
-    h('small', {}, `${fmtWhen(target.moveRequests[0].desiredAt)}까지`)),
-  badge('응답 필요', 'warning'), icon('chevronRight', 17))));
-}
-
 async function loadAvailability() {
   const result = await api('/parking/availability');
   const box = $('#avail');
@@ -117,13 +63,6 @@ initPage().then((user) => {
     dashboard.replaceChildren(icon('layers', 18), '단지 이중주차 현황', icon('chevronRight', 15));
   }
   loadVisitors(user);
-  loadPendingRequests();
-  loadBanner();
+  initParkingHome(user);
   loadAvailability();
 });
-window.addEventListener('new-notification', () => {
-  loadBanner();
-  loadPendingRequests();
-});
-
-window.addEventListener('parking-time-tick', loadBanner);
