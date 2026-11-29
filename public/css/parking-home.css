@@ -4,18 +4,9 @@
 body.home-page { overflow: hidden; padding: 0; background: #a9d374; }
 :root[data-theme="dark"] body.home-page { background: #223a2b; }
 
-/* ── 상단 메뉴: 주차장 위에 떠 있는 유리 캡슐 ── */
-body.home-page .app-header {
-  position: fixed; top: 10px; left: 16px; right: 16px; height: 60px; border-radius: 30px;
-  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-edge); box-shadow: 0 0 0 1px var(--glass-ring), var(--glass-shadow);
-}
-body.home-page .header-inner { max-width: none; padding: 0 12px 0 22px; }
-body.home-page .main-nav { gap: 4px; height: auto; }
-body.home-page .main-nav a { height: 38px; padding: 0 15px; border-radius: 19px; color: var(--text); }
-body.home-page .main-nav a.active { background: var(--glass-strong); color: var(--primary); box-shadow: 0 1px 5px rgba(0, 0, 0, .09); }
-body.home-page .main-nav a.active::after { content: none; }
-body.home-page .popover { top: 80px; right: 22px; }
+/* 상단 메뉴 모양은 style.css 공통 규칙 사용 — 홈은 장면 위에 고정하고 조금 더 투명하게 */
+body.home-page .app-header { position: fixed; top: 10px; left: 0; right: 0; margin: 0 16px; background: var(--glass-bg); }
+body.home-page .main-nav a.active { background: var(--glass-strong); }
 
 .home-stage { position: fixed; inset: 0; }
 .parking-stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
