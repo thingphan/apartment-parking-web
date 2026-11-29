@@ -502,9 +502,12 @@ function writeStorage(key, value) {
 let currentUser = null;
 let checking = false;
 
+let checkAgain = false;
 let seenNoticeId = null;   // 이 탭의 화면에 반영한 가장 최근 알림 id
 async function checkNotifications() {
-  if (checking || !currentUser) return;
+  if (!currentUser) return;
+  // 확인하는 중에 온 신호는 버리지 않고, 끝난 뒤 한 번 더 확인
+  if (checking) { checkAgain = true; return; }
   checking = true;
   try {
     const result = await api('/notifications/unread-count');
@@ -545,7 +548,27 @@ async function checkNotifications() {
     }
   } finally {
     checking = false;
+    if (checkAgain) { checkAgain = false; checkNotifications(); }
   }
+}
+
+// ── 실시간 알림 (SSE) ─────────────────────────────
+// 서버가 "새 알림 있음" 신호를 보내면 바로 확인. 내용 조회와 표시는 checkNotifications가 담당
+let eventStream = null;
+function openEventStream() {
+  if (eventStream || document.hidden || !currentUser || !('EventSource' in window)) return;
+  eventStream = new EventSource('/notifications/stream');
+  eventStream.onopen = () => checkNotifications();      // 연결이 끊긴 사이에 온 알림 확인
+  eventStream.onmessage = () => checkNotifications();
+  eventStream.onerror = () => {
+    // 일시적으로 끊기면 브라우저가 다시 연결함. 로그인이 풀려 거부되면 닫힌 상태가 되므로 정리
+    if (eventStream?.readyState === EventSource.CLOSED) eventStream = null;
+  };
+}
+// 같은 서버에 동시에 열 수 있는 연결 수가 제한되므로(http는 보통 6개), 안 보이는 탭은 연결을 끊음
+function closeEventStream() {
+  eventStream?.close();
+  eventStream = null;
 }
 
 // 화면 시작 — 로그인 확인, 헤더 표시, 알림 확인 시작. 로그인하지 않았으면 null
@@ -566,10 +589,18 @@ async function initPage({ adminOnly = false } = {}) {
   if (JSON.stringify(user) !== JSON.stringify(cached)) renderHeader(user);
   currentUser = user;
   checkNotifications();
-  setInterval(checkNotifications, POLL_INTERVAL_MS);
+  openEventStream();
+  // 주기 확인은 예비 수단 — 실시간 연결이 안 되거나 안 보이는 탭에서도 알림을 놓치지 않음
+  setInterval(() => { checkNotifications(); openEventStream(); }, POLL_INTERVAL_MS);
   setInterval(() => window.dispatchEvent(new Event('parking-time-tick')), 60_000);
-  // 다른 탭에서 돌아왔을 때 바로 확인
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNotifications(); });
+  // 안 보이면 연결을 끊고, 돌아오면 다시 연결하면서 바로 확인
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { closeEventStream(); return; }
+    openEventStream();
+    checkNotifications();
+  });
+  window.addEventListener('pagehide', closeEventStream);
+  window.addEventListener('pageshow', openEventStream);
   return user;
 }
 

@@ -4,7 +4,27 @@
 import type { RequestHandler } from 'express';
 import * as store from '../stores/notificationStore.js';
 import { getUser } from '../middlewares/requireLogin.js';
+import { subscribe } from '../utils/notificationHub.js';
 import type { IdParams, NotificationQuery } from '../types.js';
+
+// 연결이 끊긴 것으로 오해하지 않도록 보내는 빈 신호의 간격
+const HEARTBEAT_MS = 25_000;
+
+// GET /notifications/stream — 실시간 알림(SSE). 응답을 끝내지 않고 열어 두었다가 새 알림이 생기면 신호를 보냄
+export const stream: RequestHandler = (req, res) => {
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'no-cache, no-transform',
+    Connection: 'keep-alive',
+  });
+  res.write('retry: 3000\n\n');   // 연결이 끊기면 브라우저가 3초 뒤 다시 연결
+  const unsubscribe = subscribe(getUser(req.session).userId, res);
+  const heartbeat = setInterval(() => res.write(': ping\n\n'), HEARTBEAT_MS);
+  res.on('close', () => {   // 탭을 닫거나 다른 화면으로 이동
+    clearInterval(heartbeat);
+    unsubscribe();
+  });
+};
 
 // GET /notifications?unread=true
 export const list: RequestHandler<{}, unknown, unknown, NotificationQuery> =

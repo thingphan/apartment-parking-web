@@ -11,6 +11,7 @@ import {
 import { OPEN_REQUEST_STATUSES } from '../types.js';
 import { lockActiveParking } from './parkingLock.js';
 import { ConflictError } from '../utils/conflict.js';
+import { publish } from '../utils/notificationHub.js';
 
 async function transition(
   tx: Prisma.TransactionClient, request: MoveRequestContext,
@@ -61,11 +62,11 @@ export async function hasOpenRequest(targetId: number): Promise<boolean> {
   return count > 0;
 }
 
-export function create(input: {
+export async function create(input: {
   targetId: number; requesterId: number; desiredAt: Date; message: string;
   doubleParkingId: number; parkerId: number; blockedPlate: string;
 }) {
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const parking = await lockActiveParking(tx, input.doubleParkingId);
     if (input.desiredAt.getTime() <= Date.now() || input.desiredAt >= parking.expectedMoveAt) {
       throw new ConflictError('이동 예정 시각이 바뀌었습니다. 현재 정보를 확인해 주세요.');
@@ -90,12 +91,14 @@ export function create(input: {
     }]);
     return created;
   }, TX_OPTIONS);
+  publish([input.parkerId]);
+  return result;
 }
 
 // 이중주차 차주가 요청 수락 → 이동 예정 시각 = 희망 시각
-export function accept(request: MoveRequestContext) {
+export async function accept(request: MoveRequestContext) {
   const { doubleParking } = request.target;
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const updated = await transition(tx, request, ['PENDING'],
       { status: 'ACCEPTED', respondedAt: new Date() }, request.desiredAt);
     await notifications.createMany(tx, [{
@@ -115,12 +118,14 @@ export function accept(request: MoveRequestContext) {
     });
     return updated;
   }, TX_OPTIONS);
+  publish([request.requesterId, ...uniqueOwnerIds(doubleParking.targets)]);
+  return result;
 }
 
 // 이중주차 차주가 다른 시각 제안 → 요청자의 동의를 기다림 (예정 시각은 아직 그대로)
-export function propose(request: MoveRequestContext, proposedAt: Date) {
+export async function propose(request: MoveRequestContext, proposedAt: Date) {
   const { doubleParking } = request.target;
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const updated = await transition(tx, request, ['PENDING'],
       { status: 'PROPOSED', proposedAt, respondedAt: new Date() }, proposedAt, true);
     await notifications.createMany(tx, [{
@@ -132,12 +137,14 @@ export function propose(request: MoveRequestContext, proposedAt: Date) {
     }]);
     return updated;
   }, TX_OPTIONS);
+  publish([request.requesterId]);
+  return result;
 }
 
 // 요청자가 제안 시각에 동의 → 이동 예정 시각 = 제안 시각
-export function agree(request: MoveRequestContext, proposedAt: Date) {
+export async function agree(request: MoveRequestContext, proposedAt: Date) {
   const { doubleParking } = request.target;
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const updated = await transition(tx, request, ['PROPOSED'],
       { status: 'AGREED', respondedAt: new Date() }, proposedAt);
     await notifications.createMany(tx, [{
@@ -156,12 +163,14 @@ export function agree(request: MoveRequestContext, proposedAt: Date) {
     });
     return updated;
   }, TX_OPTIONS);
+  publish([doubleParking.vehicle.ownerId, ...uniqueOwnerIds(doubleParking.targets)]);
+  return result;
 }
 
 // 요청자가 제안 거절 → 예정 시각은 바뀌지 않고, 새 요청을 다시 보낼 수 있음
-export function decline(request: MoveRequestContext) {
+export async function decline(request: MoveRequestContext) {
   const { doubleParking } = request.target;
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const updated = await transition(tx, request, ['PROPOSED'],
       { status: 'DECLINED', respondedAt: new Date() });
     await notifications.createMany(tx, [{
@@ -173,11 +182,13 @@ export function decline(request: MoveRequestContext) {
     }]);
     return updated;
   }, TX_OPTIONS);
+  publish([doubleParking.vehicle.ownerId]);
+  return result;
 }
 
 // 확정 전 요청만 요청자가 취소. 예정 시각은 변경하지 않는다.
-export function cancel(request: MoveRequestContext) {
-  return prisma.$transaction(async (tx) => {
+export async function cancel(request: MoveRequestContext) {
+  const result = await prisma.$transaction(async (tx) => {
     const updated = await transition(tx, request, OPEN_REQUEST_STATUSES,
       { status: 'CANCELLED', respondedAt: new Date() });
     await notifications.createMany(tx, [{
@@ -189,4 +200,6 @@ export function cancel(request: MoveRequestContext) {
     }]);
     return updated;
   }, TX_OPTIONS);
+  publish([request.target.doubleParking.vehicle.ownerId]);
+  return result;
 }

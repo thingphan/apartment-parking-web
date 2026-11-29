@@ -8,6 +8,7 @@ import { doubleParked, moved, timeChanged, moveReminder } from '../utils/notifyT
 import { OPEN_REQUEST_STATUSES } from '../types.js';
 import { lockActiveParking, lockVehicle } from './parkingLock.js';
 import { ConflictError } from '../utils/conflict.js';
+import { publish } from '../utils/notificationHub.js';
 
 // 상세 응답에 필요한 관계 — 이중주차한 차량, 막힌 차량과 소유주, 대상별 이동 요청
 const detailInclude = {
@@ -71,6 +72,7 @@ export async function createWithTargets(input: {
     })));
     return created.id;
   }, TX_OPTIONS);
+  publish(input.blockedVehicles.map((v) => v.ownerId));   // 저장이 끝난 뒤 막힌 차주의 화면에 신호
 
   return findDetail(id);
 }
@@ -99,8 +101,8 @@ export function findActiveForComplex(complexId: number) {
 export const REMINDER_COOLDOWN_MS = 5 * 60_000;
 
 // 이중주차 행을 잠근 뒤 확인·발송하여 여러 차주의 동시 재알림도 5분에 한 번으로 제한.
-export function remind(input: { doubleParkingId: number; parkerId: number; blockedPlate: string }) {
-  return prisma.$transaction(async (tx) => {
+export async function remind(input: { doubleParkingId: number; parkerId: number; blockedPlate: string }) {
+  const result = await prisma.$transaction(async (tx) => {
     const parking = await lockActiveParking(tx, input.doubleParkingId);
     const now = new Date();
     if (parking.expectedMoveAt > now) return { status: 'not-overdue' as const };
@@ -117,6 +119,8 @@ export function remind(input: { doubleParkingId: number; parkerId: number; block
     }]);
     return { status: 'sent' as const, retryAt: new Date(now.getTime() + REMINDER_COOLDOWN_MS) };
   }, TX_OPTIONS);
+  if (result.status === 'sent') publish([input.parkerId]);
+  return result;
 }
 
 // 내 차량 차단 현황 — 아직 이동 완료되지 않은 것만
@@ -194,6 +198,7 @@ export async function update(
       });
     }
   }, TX_OPTIONS);
+  if (changes.expectedMoveAt !== undefined) publish(notice.ownerIds);
   return findDetail(id);
 }
 
@@ -219,5 +224,6 @@ export async function complete(
       doubleParkingId: id,
     })));
   }, TX_OPTIONS);
+  publish(notice.ownerIds);
   return findDetail(id);
 }

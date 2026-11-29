@@ -10,6 +10,7 @@ router.use(requireLogin);
 
 router.get('/', notification.list);
 router.get('/unread-count', notification.unreadCount);
+router.get('/stream', notification.stream);   // 실시간 알림(SSE)
 router.patch('/read-all', notification.readAll);
 router.patch('/:id/read', validateId, notification.read);
 

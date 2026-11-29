@@ -154,7 +154,7 @@ npm run dev
 5. 홍길동: 홈 패널의 **이 시각으로 할게요** → 주민B: 이중주차 목록에서 **이동 완료**
 6. 홍길동: 방문차량 등록 → 구역 안내 확인 / 주차장 지도에서 여유 면수 확인
 
-화면은 20초마다 새 알림을 확인하므로, 상대 창의 변화는 잠시 뒤에 나타납니다.
+상대 창에는 새로고침 없이 바로 나타납니다(SSE). 두 창을 나란히 띄워 두면 시연하기 좋습니다.
 
 </details>
 
@@ -329,6 +329,7 @@ stateDiagram-v2
 | POST | `/move-requests/:id/cancel` | 🔒 | 요청 취소 |
 | GET | `/notifications?unread=` | 🔒 | 알림 목록 |
 | GET | `/notifications/unread-count` | 🔒 | 안 읽은 알림 수 |
+| GET | `/notifications/stream` | 🔒 | 실시간 알림 연결 (SSE) |
 | PATCH | `/notifications/read-all` · `/notifications/:id/read` | 🔒 | 읽음 처리 |
 
 </details>
@@ -391,6 +392,12 @@ stateDiagram-v2
 <summary><b>취소와 수락이 동시에 들어오면 어떻게 되나요?</b></summary>
 
 같은 이중주차 행을 트랜잭션 안에서 잠근 뒤 요청의 현재 상태를 조건으로 갱신합니다. 먼저 처리된 하나만 성공하고 나머지는 `409`가 됩니다. 알림도 같은 트랜잭션에서 저장합니다.
+</details>
+
+<details>
+<summary><b>알림은 어떻게 바로 도착하나요? 왜 WebSocket이 아닌가요?</b></summary>
+
+화면이 `GET /notifications/stream`(Server-Sent Events) 연결을 열어 두고, 서버는 알림을 저장한 트랜잭션이 끝난 뒤 받을 사용자에게 신호를 보냅니다. 서버에서 화면으로만 알리면 되고 등록·응답은 `fetch`로 보내므로 양방향인 WebSocket은 필요하지 않았습니다. SSE는 브라우저 기본 기능이고 끊기면 자동으로 다시 연결합니다. 연결이 안 될 때를 대비해 20초 주기 확인도 남겼습니다. 화면을 닫은 상태의 알림은 푸시 알림이 필요하며 지원하지 않습니다.
 </details>
 
 <details>
