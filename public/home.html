@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 김명관 / 60220889 — 차곡차곡 홈 -->
+<!-- 김명관 / 60220889 — 차곡차곡 홈: 아파트 지상 주차장 상황판 -->
 <html lang="ko">
 <head>
   <meta charset="utf-8" />
@@ -9,57 +9,58 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="/fonts/Pretendard-Regular.subset.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/Pretendard-SemiBold.subset.woff2" as="font" type="font/woff2" crossorigin />
+  <script src="/js/theme.js"></script>
   <link rel="stylesheet" href="/css/style.css" />
   <link rel="stylesheet" href="/css/parking-home.css" />
 </head>
 <body class="home-page">
   <header id="appHeader" class="app-header"></header>
-  <main class="page home">
-    <div class="home-heading">
-      <div>
+  <main class="home-stage">
+    <h1 class="sr-only">우리 단지 주차</h1>
+
+    <!-- 주차장 장면 -->
+    <div class="parking-stage" id="parkingStage" role="group" aria-label="등록된 차량의 이중주차 관계를 보여 주는 주차장">
+      <div id="sceneLoading" class="scene-loading">주차장을 불러오는 중</div>
+      <div id="carLabels" class="car-labels"></div>
+    </div>
+
+    <!-- 왼쪽 위: 단지, 상황 전환, 차량 선택 -->
+    <section class="hud hud-top glass" id="hudTop" aria-label="주차 상황 선택">
+      <div class="hud-top-head">
         <p class="complex-label"><i data-icon="pin" data-size="15"></i><span id="complexName">우리 단지</span></p>
-        <div class="home-title-row"><h1>우리 단지 주차</h1><a class="home-car-link" href="/vehicles.html"><i data-icon="car" data-size="18"></i>내 차량 관리<i data-icon="chevronRight" data-size="15"></i></a></div>
+        <button id="refreshParking" class="icon-btn" type="button" aria-label="주차 상태 새로고침"><i data-icon="clock" data-size="18"></i></button>
       </div>
-    </div>
-    <section class="parking-home" aria-labelledby="parkingSceneHeading">
-      <div class="parking-toolbar">
-        <h2 id="parkingSceneHeading">내 차 주차 상태</h2>
-        <button id="refreshParking" class="icon-btn" type="button" aria-label="주차 상태 새로고침"><i data-icon="clock" data-size="19"></i></button>
-      </div>
-      <div id="parkingModes" class="parking-modes" aria-label="주차 상황 선택"></div>
+      <div id="parkingModes" class="parking-modes" aria-label="주차 상황"></div>
       <div id="parkingCases" class="parking-cases"></div>
-      <div class="parking-stage-layout">
-        <div class="parking-stage-wrap">
-          <div class="parking-stage" id="parkingStage" role="group" aria-label="등록된 차량의 이중주차 관계">
-            <div id="sceneLoading" class="scene-loading">주차 상태를 불러오는 중</div>
-            <div id="carLabels" class="car-labels"></div>
-          </div>
-          <div class="scene-caption"><span>등록된 이중주차 기준 · 실제 배치와 다를 수 있어요</span><button type="button" id="toggleParkingList" class="text-link" aria-expanded="false" aria-controls="parkingCarList">차량 목록</button></div>
-          <div id="parkingCarList" class="parking-car-list" hidden></div>
-        </div>
-        <section id="parkingPanel" class="parking-panel" aria-label="선택한 차량 정보" aria-busy="true"><div class="skeleton" style="height:220px"></div></section>
+      <div class="hud-caption">
+        <span>등록된 이중주차 관계를 보여 주는 가상 배치</span>
+        <button type="button" id="toggleParkingList" aria-expanded="false" aria-controls="parkingCarList">차량 목록</button>
       </div>
-      <p id="parkingLive" class="sr-only" role="status"></p>
+      <div id="parkingCarList" class="parking-car-list" hidden></div>
     </section>
-    <div class="home-columns parking-home-support">
-      <div class="home-main">
-        <nav class="home-shortcuts" aria-label="주차 바로가기">
-          <a class="shortcut" href="/double-parking.html#form"><i data-icon="layers" data-size="27"></i><span><strong>이중주차 알리기</strong></span><i data-icon="chevronRight" data-size="18"></i></a>
-          <a class="shortcut" href="/visitor-form.html" id="quickVisitor"><i data-icon="visitor" data-size="27"></i><span><strong>방문차량 등록</strong></span><i data-icon="chevronRight" data-size="18"></i></a>
-        </nav>
-      </div>
-      <aside class="home-aside">
-        <section class="home-parking" aria-labelledby="parkingHeading">
-          <div class="section-head"><h2 id="parkingHeading">단지 주차 현황</h2><i data-icon="parking" data-size="22"></i></div>
-          <div id="avail"><div class="skeleton" style="height:150px"></div></div>
-          <a class="parking-link" href="/map.html">주차 구역 확인<i data-icon="chevronRight" data-size="17"></i></a>
-        </section>
-        <section class="home-visitors">
-          <div class="section-head"><h2>다가오는 방문</h2><a class="text-link" href="/visitors.html" id="visitorsLink">전체 보기<i data-icon="chevronRight" data-size="16"></i></a></div>
-          <div id="visitors"><div class="skeleton" style="height:90px"></div></div>
-        </section>
-      </aside>
+
+    <!-- 오른쪽(모바일: 아래): 선택한 차량 -->
+    <section id="parkingPanel" class="hud parking-panel glass" aria-label="선택한 차량 정보" aria-busy="true">
+      <div class="parking-panel-summary"><div class="skeleton" style="height:110px"></div></div>
+    </section>
+
+    <!-- 왼쪽 아래: 여유 면수와 다가오는 방문 -->
+    <div class="hud hud-summary" id="hudSummary">
+      <a class="chip-card glass" id="availChip" href="/map.html" aria-label="단지 주차 현황 보기">
+        <span class="chip-icon"><i data-icon="parking" data-size="18"></i></span><span id="avail">여유 면수 확인 중</span>
+      </a>
+      <a class="chip-card glass" id="visitChip" href="/visitors.html">
+        <span class="chip-icon"><i data-icon="calendar" data-size="18"></i></span><span id="visitors">방문 일정 확인 중</span>
+      </a>
     </div>
+
+    <!-- 오른쪽 아래: 바로가기 -->
+    <nav class="hud hud-actions" aria-label="주차 바로가기">
+      <a class="btn secondary glass" href="/visitor-form.html" id="quickVisitor"><i data-icon="visitor" data-size="19"></i><span>방문차량 등록</span></a>
+      <a class="btn" href="/double-parking.html#form" id="reportButton"><i data-icon="plus" data-size="19"></i><span>이중주차 알리기</span></a>
+    </nav>
+
+    <p id="parkingLive" class="sr-only" role="status"></p>
   </main>
   <script src="/js/common.js"></script>
   <script src="/js/parking-request-ui.js"></script>
