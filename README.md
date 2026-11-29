@@ -14,7 +14,6 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-4169E1?logo=postgresql&logoColor=white)
 ![Three.js](https://img.shields.io/badge/Three.js-0.187-000000?logo=threedotjs&logoColor=white)
 
-고급웹프로그래밍 2026-2 기말 프로젝트 · 60220889 김명관
 
 <img src="docs/images/home.jpg" width="860" alt="홈 화면 — 아파트 지상 주차장 그림에서 내 차를 막은 차량 확인" />
 
