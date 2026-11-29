@@ -363,6 +363,9 @@ document.addEventListener('click', (event) => {
   if (openPopover && !openPopover.contains(event.target) && !event.target.closest('[data-popover]')) closePopover();
 });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closePopover(); });
+window.addEventListener('scroll', () => {
+  $('#appHeader')?.classList.toggle('scrolled', window.scrollY > 4);
+}, { passive: true });
 
 function renderHeader(user) {
   let header = $('#appHeader');
@@ -371,6 +374,7 @@ function renderHeader(user) {
     document.body.prepend(header);
   }
   header.className = 'app-header';
+  header.classList.toggle('scrolled', window.scrollY > 4);
 
   const nav = h('nav', { class: 'main-nav', 'aria-label': '주요 메뉴' });
   navItems(user).forEach(([href, text]) => {
@@ -411,6 +415,20 @@ function renderHeader(user) {
   }
 }
 
+// 화면 테마 선택 — 낮/밤 장면과 모든 화면의 색이 함께 바뀜
+function themeRow() {
+  const buttons = [['system', '시스템'], ['light', '라이트'], ['dark', '다크']].map(([value, label]) => {
+    const button = h('button', { type: 'button', 'aria-pressed': String(window.AppTheme?.preference === value) }, label);
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      window.AppTheme?.set(value);
+      for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
+    });
+    return button;
+  });
+  return h('div', { class: 'theme-row' }, h('span', {}, '화면 테마'), h('div', { class: 'theme-switch' }, buttons));
+}
+
 function showUserPopover(user) {
   closePopover();
   const items = [
@@ -434,6 +452,7 @@ function showUserPopover(user) {
       },
     }, icon('bell', 18), '브라우저 알림 켜기'));
   }
+  items.push(themeRow());
   items.push(h('button', {
     type: 'button', class: 'menu-item',
     onclick: async () => {
