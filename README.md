@@ -209,12 +209,13 @@ flowchart LR
 
 - **Router ↔ Controller ↔ Store** 를 분리했습니다. Controller는 HTTP(검증·권한·상태 코드)를, Store는 데이터(Prisma)를 담당하며 Store는 HTTP를 알지 못합니다.
 - 상태를 바꾸면서 알림을 만드는 작업(이중주차 등록, 요청·응답, 이동 완료)은 **한 트랜잭션**으로 저장해 "알림 없는 변경"이 남지 않게 했습니다.
-- 비밀번호는 **bcrypt** 해시로 저장하고, 로그인 상태는 **express-session** 세션으로 관리합니다.
+- 비밀번호는 **bcrypt** 해시로 저장합니다. 로그인은 **Passport(passport-local)** 로 확인하고, **express-session** 세션에는 사용자 id만 저장해 요청마다 `req.user`를 복원합니다(`src/passport.ts`).
 
 ```text
 final_project/
 ├─ prisma/            schema.prisma · migrations/ · seed.ts
 ├─ src/
+│  ├─ passport.ts     LocalStrategy · serializeUser · deserializeUser
 │  ├─ routes/         URL ↔ Controller 연결
 │  ├─ controllers/    입력 검증 · 권한 확인 · 응답 결정
 │  ├─ stores/         Prisma 데이터 접근 · 트랜잭션 · 행 잠금
