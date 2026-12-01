@@ -12,7 +12,7 @@ const NO_BASELINE = '집계 기준이 없는 단지';
 
 // GET /parking/availability — 추정 여유 면수. 집계 기준이 없는 단지는 표시하지 않음(404)
 export const availability: RequestHandler = async (req, res) => {
-  const result = await store.getAvailability(getUser(req.session).complexId, new Date());
+  const result = await store.getAvailability(getUser(req).complexId, new Date());
   if (!result) {
     res.status(404).json({ message: NO_BASELINE });
     return;
@@ -29,7 +29,7 @@ export const createLog: RequestHandler<{}, unknown, LogBody | undefined> =
       res.status(400).json({ message: 'type은 IN 또는 OUT' });
       return;
     }
-    const { complexId } = getUser(req.session);
+    const { complexId } = getUser(req);
     const now = new Date();
     const current = await store.getAvailability(complexId, now);
     if (!current) {
@@ -66,6 +66,6 @@ export const createBaseline: RequestHandler<{}, unknown, BaselineBody | undefine
       return;
     }
     res.status(201).json(
-      await store.createBaseline(getUser(req.session).complexId, vehicleCount, new Date()),
+      await store.createBaseline(getUser(req).complexId, vehicleCount, new Date()),
     );
   };

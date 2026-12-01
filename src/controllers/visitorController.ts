@@ -44,7 +44,7 @@ function sendOverlap(res: Response): void {
 // 입주민은 본인 등록만, 관리사무소는 같은 단지 전체
 export const list: RequestHandler<{}, unknown, unknown, VisitorQuery> =
   async (req, res) => {
-    const user = getUser(req.session);
+    const user = getUser(req);
     const filter: store.VisitorFilter = {};
     if (user.role === 'ADMIN') filter.complexId = user.complexId;
     else filter.userId = user.userId;
@@ -75,7 +75,7 @@ export const getById: RequestHandler<IdParams> = async (req, res) => {
     res.status(404).json({ message: '방문차량 없음' });
     return;
   }
-  const user = getUser(req.session);
+  const user = getUser(req);
   const isOwner = visitor.userId === user.userId;
   const isComplexAdmin = user.role === 'ADMIN' && visitor.user.complexId === user.complexId;
   if (!isOwner && !isComplexAdmin) {
@@ -117,7 +117,7 @@ export const create: RequestHandler<{}, unknown, VisitorBody | undefined> =
       return;
     }
 
-    const { userId, complexId } = getUser(req.session);
+    const { userId, complexId } = getUser(req);
     if (await store.hasOverlap({ complexId, plate, startAt, endAt })) {
       sendOverlap(res);
       return;
@@ -186,7 +186,7 @@ export const update: RequestHandler<IdParams, unknown, VisitorBody | undefined> 
       return;
     }
     // 관리사무소도 다른 사람의 등록은 조회만 가능하고 수정할 수 없음
-    if (visitor.userId !== getUser(req.session).userId) {
+    if (visitor.userId !== getUser(req).userId) {
       res.status(403).json({ message: '본인이 등록한 방문차량만 수정 가능' });
       return;
     }
@@ -225,7 +225,7 @@ export const remove: RequestHandler<IdParams> = async (req, res) => {
     res.status(404).json({ message: '방문차량 없음' });
     return;
   }
-  if (visitor.userId !== getUser(req.session).userId) {
+  if (visitor.userId !== getUser(req).userId) {
     res.status(403).json({ message: '본인이 등록한 방문차량만 삭제 가능' });
     return;
   }

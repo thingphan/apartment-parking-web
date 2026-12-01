@@ -13,7 +13,7 @@ const TIME_MESSAGE = 'startAt과 endAt은 시간대를 포함한 ISO 8601 형식
 
 // GET /zones — 지도 화면용: 내 단지의 구역과 현재 통제 여부
 export const list: RequestHandler = async (req, res) => {
-  const { complexId } = getUser(req.session);
+  const { complexId } = getUser(req);
   const zones = await store.findZonesWithCurrentClosure(complexId, new Date());
   res.json(zones.map(({ closures, complexId: _, ...zone }) => {
     const current = closures[0];
@@ -44,7 +44,7 @@ export const guide: RequestHandler<{}, unknown, unknown, GuideQuery> =
       res.status(400).json({ message: '방문 기간은 최대 7일' });
       return;
     }
-    const { complexId } = getUser(req.session);
+    const { complexId } = getUser(req);
     const zones = await store.findZonesForGuide(complexId, startAt, endAt);
     res.json(buildZoneGuide(zones, startAt, endAt));
   };
@@ -52,7 +52,7 @@ export const guide: RequestHandler<{}, unknown, unknown, GuideQuery> =
 // GET /zones/:id — 구역 상세. 다른 단지의 구역은 존재하지 않는 것으로 처리
 export const getById: RequestHandler<IdParams> = async (req, res) => {
   const zone = await store.findById(Number(req.params.id), new Date());
-  if (!zone || zone.complexId !== getUser(req.session).complexId) {
+  if (!zone || zone.complexId !== getUser(req).complexId) {
     res.status(404).json({ message: '구역 없음' });
     return;
   }
@@ -61,7 +61,7 @@ export const getById: RequestHandler<IdParams> = async (req, res) => {
 
 // GET /zones/closures — 관리사무소: 단지의 통제 일정 전체
 export const listClosures: RequestHandler = async (req, res) => {
-  res.json(await store.findClosuresByComplex(getUser(req.session).complexId));
+  res.json(await store.findClosuresByComplex(getUser(req).complexId));
 };
 
 // POST /zones/:id/closures — ① 형식 400 → ② 구역 404 → ③ 시간 겹침 409
@@ -90,7 +90,7 @@ export const createClosure: RequestHandler<IdParams, unknown, ClosureBody | unde
 
     const zoneId = Number(req.params.id);
     const zone = await store.findById(zoneId, new Date());
-    if (!zone || zone.complexId !== getUser(req.session).complexId) {
+    if (!zone || zone.complexId !== getUser(req).complexId) {
       res.status(404).json({ message: '구역 없음' });
       return;
     }
@@ -104,7 +104,7 @@ export const createClosure: RequestHandler<IdParams, unknown, ClosureBody | unde
 // DELETE /zones/closures/:id — 관리사무소: 통제 일정 삭제
 export const removeClosure: RequestHandler<IdParams> = async (req, res) => {
   const closure = await store.findClosureById(Number(req.params.id));
-  if (!closure || closure.zone.complexId !== getUser(req.session).complexId) {
+  if (!closure || closure.zone.complexId !== getUser(req).complexId) {
     res.status(404).json({ message: '통제 일정 없음' });
     return;
   }

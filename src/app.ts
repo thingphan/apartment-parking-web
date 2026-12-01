@@ -5,6 +5,7 @@ import path from 'node:path';
 import express from 'express';
 import session from 'express-session';
 import { config } from './config.js';
+import passport from './passport.js';
 import authRouter from './routes/authRouter.js';
 import complexRouter from './routes/complexRouter.js';
 import vehicleRouter from './routes/vehicleRouter.js';
@@ -19,6 +20,10 @@ import { notFound, errorHandler } from './middlewares/errorHandlers.js';
 
 const app = express();
 
+// 화면 파일 (public 폴더의 HTML, CSS, JavaScript)
+// session보다 앞에 장착 — 화면 파일을 요청할 때마다 deserializeUser가 DB를 조회하지 않게 함
+app.use(express.static(path.join(import.meta.dirname, '..', 'public')));
+
 app.use(express.json());
 // 로그인 상태는 서버 세션에 저장하고, 브라우저에는 세션 id 쿠키만 전달
 app.use(session({
@@ -31,9 +36,9 @@ app.use(session({
     maxAge: 1000 * 60 * 60 * 2,      // 2시간
   },
 }));
-
-// 화면 파일 (public 폴더의 HTML, CSS, JavaScript)
-app.use(express.static(path.join(import.meta.dirname, '..', 'public')));
+// session 다음, Router 앞 — 세션의 사용자 id로 req.user를 복원
+app.use(passport.initialize());
+app.use(passport.session());
 
 app.use('/auth', authRouter);
 app.use('/complexes', complexRouter);

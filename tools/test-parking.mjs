@@ -38,6 +38,7 @@ try {
   await db.query(migration);
   await cp(path.join(root, 'src'), path.join(work, 'src'), { recursive: true });
   await cp(path.join(root, 'prisma'), path.join(work, 'prisma'), { recursive: true });
+  await cp(path.join(root, 'public'), path.join(work, 'public'), { recursive: true });
   let connection = (await readFile(path.join(work, 'src/db.ts'), 'utf8')).replaceAll('\r\n', '\n');
   connection = connection.replace('  keepAlive: true,\n});', `  keepAlive: true,\n}, { schema: '${schema}' });`);
   assert.ok(connection.includes(`schema: '${schema}'`), 'Test adapter must use the isolated schema');
@@ -80,6 +81,29 @@ try {
     const result = await call('', 'POST', '/auth/login', { email, password: 'pass1234' }, 200);
     return result.response.headers.getSetCookie()[0].split(';')[0];
   }
+  // 인증(Passport) — 실패 응답 형식, 세션 id 재발급, 로그아웃
+  const loginBody = { email: 'a@test.com', password: 'pass1234' };
+  for (const [body, status] of [
+    [{}, 400], [{ email: 1, password: 'pass1234' }, 400], [{ email: '', password: '' }, 400],
+    [{ ...loginBody, password: 'wrong-pass' }, 401], [{ ...loginBody, email: 'none@test.com' }, 401],
+  ]) {
+    const failed = await call('', 'POST', '/auth/login', body, status);
+    assert.equal(typeof failed.data.message, 'string');
+  }
+  const first = await login('a@test.com');
+  const relogin = await call(first, 'POST', '/auth/login', loginBody, 200);
+  const second = relogin.response.headers.getSetCookie()[0].split(';')[0];
+  assert.notEqual(second, first, 'Login must issue a new session id');
+  await call(first, 'GET', '/auth/me', undefined, 401);
+  const me = (await call(second, 'GET', '/auth/me', undefined, 200)).data;
+  assert.deepEqual(Object.keys(me).sort(), ['complexId', 'complexName', 'email', 'id', 'name', 'role']);
+  assert.ok(!('passwordHash' in relogin.data.user));
+  await call(second, 'POST', '/auth/logout', undefined, 200);
+  await call(second, 'GET', '/auth/me', undefined, 401);
+  const page = await fetch(base + '/login.html');
+  assert.equal(page.status, 200);
+  pass('Passport login failures, session id rotation, req.user fields and logout');
+
   const a = await login('a@test.com');
   const c = await login('c@test.com');
   const admin = await login('admin@test.com');

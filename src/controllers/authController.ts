@@ -1,13 +1,13 @@
 // 김명관 / 60220889
-// authController — 회원가입, 로그인, 로그아웃, 현재 사용자 확인 (세션 방식)
+// authController — 회원가입, 로그인, 로그아웃, 현재 사용자 확인 (Passport + 세션)
 
 import bcrypt from 'bcrypt';
-import type { RequestHandler } from 'express';
+import type { ErrorRequestHandler, RequestHandler } from 'express';
 import * as userStore from '../stores/userStore.js';
 import * as complexStore from '../stores/complexStore.js';
 import { getUser } from '../middlewares/requireLogin.js';
 import { cleanText, isObjectBody, isPositiveInt } from '../utils/validate.js';
-import type { LoginBody, Role, SignupBody } from '../types.js';
+import type { LoginBody, SignupBody } from '../types.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SALT_ROUNDS = 10;
@@ -50,55 +50,51 @@ export const signup: RequestHandler<{}, unknown, SignupBody | undefined> =
     res.status(201).json(await userStore.create({ email, passwordHash, name, complexId }));
   };
 
-// POST /auth/login — 성공하면 세션에 사용자 저장
-export const login: RequestHandler<{}, unknown, LoginBody | undefined> =
-  async (req, res) => {
-    const email = req.body?.email;
-    const password = req.body?.password;
-    if (typeof email !== 'string' || typeof password !== 'string') {
+// POST /auth/login ① — passport-local은 문자열이 아닌 값도 그대로 넘기므로 형식을 먼저 검사
+export const checkLoginBody: RequestHandler<{}, unknown, LoginBody | undefined> =
+  (req, res, next) => {
+    if (typeof req.body?.email !== 'string' || typeof req.body?.password !== 'string') {
       res.status(400).json({ message: 'email과 password가 필요함' });
       return;
     }
-
-    const user = await userStore.findByEmail(email.trim());
-    // 어느 쪽이 틀렸는지 알려 주면 가입된 이메일을 알아낼 수 있으므로 같은 메시지로 응답
-    if (!user || !await bcrypt.compare(password, user.passwordHash)) {
-      res.status(401).json({ message: '이메일 또는 비밀번호가 올바르지 않음' });
-      return;
-    }
-
-    req.session.userId = user.id;
-    req.session.role = user.role as Role;
-    req.session.complexId = user.complexId;
-    req.session.name = user.name;
-    req.session.email = user.email;
-    req.session.complexName = user.complex.name;
-    res.json({
-      message: '로그인 성공',
-      user: {
-        id: user.id, email: user.email, name: user.name,
-        role: user.role, complexId: user.complexId,
-      },
-    });
+    next();
   };
 
-// POST /auth/logout — 서버의 세션을 삭제하고 브라우저의 세션 쿠키도 삭제
+// POST /auth/login ② — passport.authenticate('local') 통과 후 실행. 세션 저장은 Passport가 처리
+export const login: RequestHandler = (req, res) => {
+  const { userId, role, complexId, name } = getUser(req);
+  res.json({
+    message: '로그인 성공',
+    user: { id: userId, email: req.user?.email, name, role, complexId },
+  });
+};
+
+// POST /auth/login 실패 — 빈 값은 400, 이메일·비밀번호 불일치는 401. 그 밖의 오류는 에러 핸들러로
+export const loginFailed: ErrorRequestHandler = (err, req, res, next) => {
+  if (err?.name !== 'AuthenticationError') {
+    next(err);
+    return;
+  }
+  if (err.status === 400) {
+    res.status(400).json({ message: 'email과 password가 필요함' });
+    return;
+  }
+  // 어느 쪽이 틀렸는지 알려 주지 않도록 같은 메시지로 응답
+  res.status(401).json({ message: '이메일 또는 비밀번호가 올바르지 않음' });
+};
+
+// POST /auth/logout — Passport가 세션의 로그인 정보를 지우고 세션 id를 새로 발급
 export const logout: RequestHandler = (req, res, next) => {
-  req.session.destroy((err) => {
+  req.logout((err) => {
     if (err) {
       next(err);
       return;
     }
-    res.clearCookie('connect.sid');
     res.json({ message: '로그아웃' });
   });
 };
 
-// GET /auth/me — 모든 화면이 처음에 호출하므로 DB를 조회하지 않고 세션 값으로 응답
+// GET /auth/me — deserializeUser가 req.user에 저장한 값으로 응답
 export const me: RequestHandler = (req, res) => {
-  const { userId, role, complexId, name } = getUser(req.session);
-  res.json({
-    id: userId, email: req.session.email ?? '', name, role, complexId,
-    complexName: req.session.complexName ?? '',
-  });
+  res.json(req.user);
 };

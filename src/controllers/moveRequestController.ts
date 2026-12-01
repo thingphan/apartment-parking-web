@@ -48,7 +48,7 @@ async function loadForResponse(
 // POST /move-requests/:id/accept — 이중주차 차주가 희망 시각 수락
 export const accept: RequestHandler<IdParams> = async (req, res) => {
   const request = await loadForResponse(
-    res, Number(req.params.id), getUser(req.session).userId, 'PARKER', 'PENDING',
+    res, Number(req.params.id), getUser(req).userId, 'PARKER', 'PENDING',
   );
   if (!request) return;
   if (request.desiredAt.getTime() <= Date.now()) {
@@ -72,7 +72,7 @@ export const propose: RequestHandler<IdParams, unknown, ProposeBody | undefined>
       return;
     }
     const request = await loadForResponse(
-      res, Number(req.params.id), getUser(req.session).userId, 'PARKER', 'PENDING',
+      res, Number(req.params.id), getUser(req).userId, 'PARKER', 'PENDING',
     );
     if (!request) return;
     const { expectedMoveAt } = request.target.doubleParking;
@@ -88,7 +88,7 @@ export const propose: RequestHandler<IdParams, unknown, ProposeBody | undefined>
 // POST /move-requests/:id/agree — 요청자가 제안 시각에 동의
 export const agree: RequestHandler<IdParams> = async (req, res) => {
   const request = await loadForResponse(
-    res, Number(req.params.id), getUser(req.session).userId, 'REQUESTER', 'PROPOSED',
+    res, Number(req.params.id), getUser(req).userId, 'REQUESTER', 'PROPOSED',
   );
   if (!request) return;
   const { proposedAt } = request;
@@ -103,7 +103,7 @@ export const agree: RequestHandler<IdParams> = async (req, res) => {
 // POST /move-requests/:id/decline — 요청자가 제안 시각 거절
 export const decline: RequestHandler<IdParams> = async (req, res) => {
   const request = await loadForResponse(
-    res, Number(req.params.id), getUser(req.session).userId, 'REQUESTER', 'PROPOSED',
+    res, Number(req.params.id), getUser(req).userId, 'REQUESTER', 'PROPOSED',
   );
   if (!request) return;
   const updated = await store.decline(request);
@@ -114,7 +114,7 @@ export const decline: RequestHandler<IdParams> = async (req, res) => {
 export const cancel: RequestHandler<IdParams> = async (req, res) => {
   const request = await store.findWithContext(Number(req.params.id));
   if (!request) { res.status(404).json({ message: '이동 요청 없음' }); return; }
-  if (request.requesterId !== getUser(req.session).userId) {
+  if (request.requesterId !== getUser(req).userId) {
     res.status(403).json({ message: '요청한 차주만 취소 가능' }); return;
   }
   if (!OPEN_REQUEST_STATUSES.includes(request.status as MoveRequestStatus)) {

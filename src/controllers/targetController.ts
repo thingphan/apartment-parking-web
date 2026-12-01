@@ -17,7 +17,7 @@ export const getById: RequestHandler<IdParams> = async (req, res) => {
     res.status(404).json({ message: '이중주차 대상 없음' });
     return;
   }
-  const { userId } = getUser(req.session);
+  const { userId } = getUser(req);
   if (target.blockedVehicle.ownerId === userId) {
     res.json({ ...target, viewerRole: 'BLOCKED_OWNER' });
     return;
@@ -60,7 +60,7 @@ export const createMoveRequest:
       res.status(404).json({ message: '이중주차 대상 없음' });
       return;
     }
-    const { userId } = getUser(req.session);
+    const { userId } = getUser(req);
     if (target.blockedVehicle.ownerId !== userId) {
       res.status(403).json({ message: '막힌 차량의 차주만 이동 요청 가능' });
       return;
@@ -95,7 +95,7 @@ export const createMoveRequest:
 export const remind: RequestHandler<IdParams> = async (req, res) => {
   const target = await store.findTargetById(Number(req.params.id));
   if (!target) { res.status(404).json({ message: '이중주차 대상 없음' }); return; }
-  if (target.blockedVehicle.ownerId !== getUser(req.session).userId) {
+  if (target.blockedVehicle.ownerId !== getUser(req).userId) {
     res.status(403).json({ message: '막힌 차량의 차주만 재알림 가능' }); return;
   }
   const result = await store.remind({

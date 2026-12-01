@@ -18,7 +18,7 @@ export const stream: RequestHandler = (req, res) => {
     Connection: 'keep-alive',
   });
   res.write('retry: 3000\n\n');   // 연결이 끊기면 브라우저가 3초 뒤 다시 연결
-  const unsubscribe = subscribe(getUser(req.session).userId, res);
+  const unsubscribe = subscribe(getUser(req).userId, res);
   const heartbeat = setInterval(() => res.write(': ping\n\n'), HEARTBEAT_MS);
   res.on('close', () => {   // 탭을 닫거나 다른 화면으로 이동
     clearInterval(heartbeat);
@@ -34,17 +34,17 @@ export const list: RequestHandler<{}, unknown, unknown, NotificationQuery> =
       res.status(400).json({ message: 'unread는 true 또는 false' });
       return;
     }
-    res.json(await store.findByUser(getUser(req.session).userId, unread === 'true'));
+    res.json(await store.findByUser(getUser(req).userId, unread === 'true'));
   };
 
 // GET /notifications/unread-count — 상단 메뉴 배지와 브라우저 팝업이 주기적으로 호출
 export const unreadCount: RequestHandler = async (req, res) => {
-  res.json(await store.countUnread(getUser(req.session).userId));
+  res.json(await store.countUnread(getUser(req).userId));
 };
 
 // PATCH /notifications/read-all
 export const readAll: RequestHandler = async (req, res) => {
-  res.json({ updated: await store.markAllRead(getUser(req.session).userId) });
+  res.json({ updated: await store.markAllRead(getUser(req).userId) });
 };
 
 // PATCH /notifications/:id/read — ① 404 → ② 받은 사람 본인 403
@@ -54,7 +54,7 @@ export const read: RequestHandler<IdParams> = async (req, res) => {
     res.status(404).json({ message: '알림 없음' });
     return;
   }
-  if (notification.userId !== getUser(req.session).userId) {
+  if (notification.userId !== getUser(req).userId) {
     res.status(403).json({ message: '본인의 알림만 읽음 처리 가능' });
     return;
   }

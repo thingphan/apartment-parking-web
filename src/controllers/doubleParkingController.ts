@@ -16,7 +16,7 @@ const MEMO_MAX = 100;
 
 // GET /double-parkings/active — 관리자 자신의 단지에 한정한 현황판.
 export const active: RequestHandler = async (req, res) => {
-  const items = await store.findActiveForComplex(getUser(req.session).complexId);
+  const items = await store.findActiveForComplex(getUser(req).complexId);
   const now = new Date();
   res.json({
     calculatedAt: now,
@@ -86,7 +86,7 @@ export const create: RequestHandler<{}, unknown, DoubleParkingBody | undefined> 
       return;
     }
 
-    const user = getUser(req.session);
+    const user = getUser(req);
     const vehicle = await vehicleStore.findById(vehicleId);
     if (!vehicle) {
       res.status(404).json({ message: '차량 없음' });
@@ -130,12 +130,12 @@ export const create: RequestHandler<{}, unknown, DoubleParkingBody | undefined> 
 
 // GET /double-parkings/mine — 내가 이중주차한 목록
 export const mine: RequestHandler = async (req, res) => {
-  res.json(await store.findByParker(getUser(req.session).userId));
+  res.json(await store.findByParker(getUser(req).userId));
 };
 
 // GET /double-parkings/blocked — 내 차량 차단 현황
 export const blocked: RequestHandler = async (req, res) => {
-  res.json(await store.findBlockedByOwner(getUser(req.session).userId));
+  res.json(await store.findBlockedByOwner(getUser(req).userId));
 };
 
 // GET /double-parkings/:id — 이중주차한 차주와 막힌 차주만 조회 가능
@@ -145,7 +145,7 @@ export const getById: RequestHandler<IdParams> = async (req, res) => {
     res.status(404).json({ message: '이중주차 없음' });
     return;
   }
-  const { userId } = getUser(req.session);
+  const { userId } = getUser(req);
   const related = doubleParking.vehicle.ownerId === userId
     || doubleParking.targets.some((t) => t.blockedVehicle.ownerId === userId);
   if (!related) {
@@ -189,7 +189,7 @@ export const update:
       res.status(404).json({ message: '이중주차 없음' });
       return;
     }
-    if (doubleParking.vehicle.ownerId !== getUser(req.session).userId) {
+    if (doubleParking.vehicle.ownerId !== getUser(req).userId) {
       res.status(403).json({ message: '이중주차한 차주만 수정 가능' });
       return;
     }
@@ -211,7 +211,7 @@ export const complete: RequestHandler<IdParams> = async (req, res) => {
     res.status(404).json({ message: '이중주차 없음' });
     return;
   }
-  if (doubleParking.vehicle.ownerId !== getUser(req.session).userId) {
+  if (doubleParking.vehicle.ownerId !== getUser(req).userId) {
     res.status(403).json({ message: '이중주차한 차주만 이동 완료 가능' });
     return;
   }

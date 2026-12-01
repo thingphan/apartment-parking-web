@@ -4,7 +4,7 @@
 import type { NextFunction, Request, Response } from 'express';
 
 export function requireAdmin<P>(req: Request<P>, res: Response, next: NextFunction): void {
-  if (req.session.role !== 'ADMIN') {
+  if (req.user?.role !== 'ADMIN') {
     res.status(403).json({ message: '관리사무소 권한 필요' });
     return;
   }

@@ -9,7 +9,7 @@ import type { IdParams, VehicleBody } from '../types.js';
 
 // GET /vehicles — 내 차량 목록
 export const list: RequestHandler = async (req, res) => {
-  res.json(await store.findByOwner(getUser(req.session).userId));
+  res.json(await store.findByOwner(getUser(req).userId));
 };
 
 // POST /vehicles — ① 형식 400 → ② 같은 단지에 이미 등록 409(DB 고유 제약)
@@ -21,7 +21,7 @@ export const create: RequestHandler<{}, unknown, VehicleBody | undefined> =
       return;
     }
     // 소유자와 단지는 클라이언트 값이 아닌 세션에서 결정
-    const { userId, complexId } = getUser(req.session);
+    const { userId, complexId } = getUser(req);
     res.status(201).json(await store.create({ plate, ownerId: userId, complexId }));
   };
 
@@ -32,7 +32,7 @@ export const remove: RequestHandler<IdParams> = async (req, res) => {
     res.status(404).json({ message: '차량 없음' });
     return;
   }
-  if (vehicle.ownerId !== getUser(req.session).userId) {
+  if (vehicle.ownerId !== getUser(req).userId) {
     res.status(403).json({ message: '본인 차량만 삭제 가능' });
     return;
   }
