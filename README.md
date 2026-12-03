@@ -225,7 +225,7 @@ final_project/
 │  └─ js/             parking-scene · scene-* (홈 3D 장면), home-parking (패널),
 │                     parking-request-ui (홈·상세 공용 이동 요청 UI)
 ├─ tools/             requests.http 실행기 · 통합 테스트 · Three.js 복사(postinstall)
-├─ docs/images/       화면 캡처
+├─ docs/images/       README 화면 캡처
 └─ requests.http      평가용 요청 98개
 ```
 
