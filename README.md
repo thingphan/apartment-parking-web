@@ -415,7 +415,7 @@ stateDiagram-v2
 <details>
 <summary><b>관리자가 다른 단지 정보를 볼 수 있나요?</b></summary>
 
-서버가 세션의 `complexId`로 조회 범위를 제한합니다. 클라이언트가 단지를 지정하는 방식이 아닙니다.
+서버가 로그인 사용자(`req.user`)의 `complexId`로 조회 범위를 제한합니다. 클라이언트가 단지를 지정하는 방식이 아닙니다.
 </details>
 
 <details>
